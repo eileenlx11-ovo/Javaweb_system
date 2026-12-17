@@ -33,7 +33,7 @@ Windows、JDK 17 或更高版本、Apache Tomcat 9、Python 3。启动脚本通�
 
 测试端口为 18480 和 18405。独立测试日志保存在 `.artifacts/listener-demo/runtime/logs/operation.log`，再次运行时在原文件末尾追加记录。
 
-完整测试入口为 [scripts/test-rest.ps1](scripts/test-rest.ps1)。接口说明见 [docs/api.md](docs/api.md)，依赖与许可见 [THIRD-PARTY.md](THIRD-PARTY.md)。
+完整测试入口为 [scripts/test-rest.ps1](scripts/test-rest.ps1)。文档索引：[业务需求与规则](docs/requirements.md)、[系统架构与分层设计](docs/architecture.md)、[技术债与问题清单](docs/tech-debt.md)、[接口说明](docs/api.md)、[依赖与许可](THIRD-PARTY.md)。
 
 ## 旧版数据迁移
 
