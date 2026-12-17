@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Server port="-1">
+  <Service name="Catalina">
+    <Connector address="127.0.0.1" port="8080" protocol="HTTP/1.1" maxThreads="40"
+               connectionTimeout="20000" URIEncoding="UTF-8" />
+    <Engine name="Catalina" defaultHost="localhost">
+      <Host name="localhost" appBase="webapps" autoDeploy="false" unpackWARs="false"
+            workDir="${java.io.tmpdir}/work">
+        <Valve className="org.apache.catalina.valves.RemoteIpValve"
+               internalProxies="127\.0\.0\.1" remoteIpHeader="X-Forwarded-For"
+               protocolHeader="X-Forwarded-Proto" />
+      </Host>
+    </Engine>
+  </Service>
+</Server>

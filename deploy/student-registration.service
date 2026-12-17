@@ -1,0 +1,25 @@
+[Unit]
+Description=Course registration on Tomcat 9
+After=network.target
+
+[Service]
+Type=simple
+User=student-reg
+Group=student-reg
+WorkingDirectory=/opt/student-registration/current/tomcat
+EnvironmentFile=/etc/student-registration/origin
+RuntimeDirectory=student-registration
+RuntimeDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/lib/jvm/java-17-openjdk-amd64/bin/java -Dfile.encoding=UTF-8 -Djava.awt.headless=true -Xms96m -Xmx512m -Dcatalina.home=/opt/tomcat9 -Dcatalina.base=/opt/student-registration/current/tomcat -Djava.io.tmpdir=/run/student-registration -Dstudent.database=/var/lib/student-registration/db/student-registration -Dstudent.logDir=/var/log/student-registration -Dstudent.origins=${ORIGIN} -classpath /opt/tomcat9/bin/bootstrap.jar:/opt/tomcat9/bin/tomcat-juli.jar org.apache.catalina.startup.Bootstrap start
+SuccessExitStatus=143
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/student-registration/db /var/log/student-registration
+Restart=on-failure
+TimeoutStopSec=45s
+
+[Install]
+WantedBy=multi-user.target

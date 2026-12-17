@@ -1,0 +1,157 @@
+/* 原画使用同一张本地图。中部留出表单和时间表，标志按画稿比例单独定位。 */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.login-shell {
+  --art: url("./assets/campus.png");
+  --ink: #453330;
+  color: var(--ink);
+  color-scheme: light;
+  background: #fdf8eb;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: clamp(26px, 4.8vh, 96px) 20px;
+  gap: clamp(26px, 5vh, 64px);
+}
+.login-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--art) center / 100% 100% no-repeat;
+  mask-image: linear-gradient(90deg,#000 28%,transparent 36.8% 63.2%,#000 69%),
+    linear-gradient(#000 12%,transparent 23.6% 76.5%,#000 89%);
+}
+.campus-login { width: min(100%,clamp(342px,28.5vw,450px)); position: relative; z-index: 1; }
+.campus-mark {
+  width: clamp(187px, 30svh, 282px);
+  aspect-ratio: 500/480;
+  margin: -10px auto clamp(8px, 1.5vh, 22px);
+  background: var(--art) 50% 31.15% / 544% auto no-repeat;
+  mask-image: linear-gradient(90deg, transparent, #000 9% 91%, transparent),
+    linear-gradient(transparent, #000 8% 91%, transparent);
+  mask-composite: intersect;
+}
+#login-form { display: grid; gap: clamp(11px,1.8svh,19px); }
+#login-form input:not([type=checkbox]), #login-submit {
+  width:100%; height:clamp(44px,6svh,55px);
+  padding: 0 16px;
+  border: 1.6px solid #574138;
+  border-radius: 3px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  box-shadow: 0 2px 0 rgba(87,65,56,.1);
+}
+#login-form input::placeholder { color: #654e42; }
+#login-username { background: #fcf1ca; }
+#login-form #login-password { padding-right: 50px; background: #f1dcf0; }
+.login-password-row { position: relative; }
+#login-reveal { position:absolute; inset:0 0 0 auto; width:46px; background:transparent; color:#63495b; border:none; display:grid; place-items:center; cursor:pointer; }
+#login-reveal[aria-pressed="true"] .eye-line { display:none; }
+#login-error { margin:0; color:#981539; font-size:14px; }
+#login-form #login-submit {
+  background: #ca2767;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: .25em;
+  text-indent: .25em;
+  color: #fffdf4;
+  cursor: pointer;
+  transition: background-color .16s ease, transform .16s ease;
+}
+#login-form #login-submit:hover { background:#b51e59; }
+#login-submit:active { transform:translateY(2px); }
+#login-submit:disabled { opacity: .8; cursor:wait; }
+.login-shell :focus-visible { outline:3px solid #85516a; outline-offset:3px; }
+.login-extras { display:flex; align-items:center; justify-content:space-between; position:relative; }
+.login-extras .checkbox-label, .demo-accounts summary { font-size:14px; color:var(--ink); }
+#login-remember { accent-color:#b51e59; width:16px; height:16px; margin:0; }
+.demo-accounts summary { display:flex; align-items:center; gap:9px; cursor:pointer; font-weight:600; }
+.demo-accounts summary::-webkit-details-marker { display:none; }
+.demo-accounts summary::after { content:''; width:7px; height:7px; border:solid currentColor; border-width:0 1.7px 1.7px 0; transform:rotate(45deg); margin:-4px 2px 0 0; }
+.demo-accounts[open] summary::after { transform:rotate(225deg); margin-top:4px; }
+.demo-options {
+  position:absolute; bottom:calc(100% + 9px); width:100%; left:0; padding:14px;
+  border:1px solid #907064; border-radius:8px; background:#fffcf4;
+  box-shadow: 0 8px 32px #5a38272b;
+}
+.demo-options p { margin:0 0 10px; font-size:13px; }
+.demo-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+.demo-chip { font:inherit; font-size:13px; display:grid; gap:2px; padding:7px; cursor:pointer; text-align:left; color:var(--ink); border:1px solid #d9c8b9; background:#fffdf9; border-radius:5px; }
+.demo-chip span { font-size:11.5px; }
+.demo-chip:hover { background:#fff0e8; border-color:#c85b75; }
+.portal-schedule-card {
+  width:min(100%,clamp(686px,51vw,960px));
+  padding:17px clamp(13px,1.2vw,23px) 20px;
+  background:rgba(255,252,244,.94);
+  border:1px solid #ac8d79;
+  border-radius:10px;
+  box-shadow:0 4px 0 #73533713;
+}
+.portal-schedule-head { display:flex; align-items:center; gap:18px; flex-wrap:wrap; padding-bottom:13px; border-bottom:1px solid #d9c6b2; }
+.portal-schedule-head h2 { margin:0; font-size:17px; display:flex; align-items:center; gap:7px; }
+.portal-meta, .portal-zone { font-size:12.5px; color:#71584c; }
+.portal-meta { display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px; }
+.portal-zone { margin-left:auto; }
+.portal-batch-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(156px,100%),1fr)); gap:16px 0; padding-top:15px; }
+.portal-batch-item { text-align:center; padding:0 5px; font-size:13px; font-variant-numeric:tabular-nums; }
+.portal-batch-item + .portal-batch-item { border-left:1px solid #dfd0bf; }
+.portal-batch-name { display:flex; align-items:baseline; justify-content:center; gap:6px; flex-wrap:wrap; }
+.portal-batch-name strong { font-size:16px; }
+.portal-batch-name span { font-size:12.5px; }
+.portal-batch-time { margin:5px 0 7px; color:#5b4940; }
+.portal-batch-time time { display:block; }
+.portal-batch-time time:first-child::before { content:"从 "; }
+.portal-batch-time time+time::before { content:"至 "; }
+.portal-batch-status { display:inline-flex; align-items:center; gap:6px; font-weight:600; font-size:12.5px; }
+.portal-batch-status::before { content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:currentColor; }
+.portal-batch-item.ended, .ended .portal-batch-time { color:#786961; }
+.portal-batch-status.upcoming { color:#a13b59; }
+.portal-batch-status.open { color:#116248; font-size:12px; }
+.portal-batch-item.open .portal-batch-name { color:#16604b; }
+.portal-batch-empty { grid-column:1/-1; font-size:14px; text-align:center; }
+#batch-countdown { font-variant-numeric:tabular-nums; }
+@media (max-aspect-ratio: 5/4) {
+  .login-shell::before, .login-shell::after {
+    content:""; z-index:-1; position:absolute; width:100%; height:auto; aspect-ratio:2720/1530; pointer-events:none;
+    background:var(--art) center / 100% 100% no-repeat;
+  }
+  .login-shell::before { inset:0 0 auto; mask-image:linear-gradient(#000 12%,transparent 23.6%); }
+  .login-shell::after { inset:auto 0 0; mask-image:linear-gradient(transparent 44%,#000 64%),linear-gradient(90deg,#000 28%,transparent 36.8% 63.2%,#000 69%); mask-composite:intersect; }
+  .login-shell { padding:10vw 20px 16vw; }
+}
+@media (max-width: 800px) {
+  .login-shell { padding:clamp(30px,10vw,60px) 15px max(76px,18vw); gap:17px; }
+  .campus-mark { width:clamp(156px,22svh,210px); margin-bottom:8px; }
+  #login-form { gap:12px; }
+  #login-form input:not([type=checkbox]), #login-submit { height:46px; }
+  .campus-login { width:min(380px,94%); }
+  .portal-schedule-card { width:min(500px,100%); padding:13px 16px 6px; }
+  .portal-schedule-head { gap:4px 8px; padding-bottom:9px; }
+  .portal-schedule-head h2 { font-size:16px; }
+  .portal-meta { order:3; width:100%; justify-content:space-between; gap:2px 5px; }
+  .portal-meta,.portal-zone { font-size:11.5px; }
+  .portal-batch-list { display:block; padding:0; }
+  .portal-batch-item { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 9px; text-align:left; padding:9px 0; align-items:center; }
+  .portal-batch-item + .portal-batch-item { border:0; border-top:1px solid #e4d8ca; }
+  .portal-batch-name { justify-content:start; gap:0 5px; }
+  .portal-batch-name strong { font-size:14px; }
+  .portal-batch-status { grid-column:2; grid-row:1; justify-self:end; font-size:12px; gap:4px; }
+  .portal-batch-time { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:0 6px; font-size:12px; margin:0; }
+  .portal-batch-time time:first-child::before { content:""; }
+  .portal-batch-item.open .portal-batch-status { font-size:11.5px; }
+}
+@media (max-width:800px) and (min-aspect-ratio:5/4) {
+  .login-shell::before { background-size:100% auto; background-position:top; mask-image:linear-gradient(#000 5%,transparent 11%); }
+}
+
+
+@media (max-width:365px) {
+  .portal-batch-name span { flex-basis:100%; }
+  .portal-batch-time { gap:0 4px; }
+}

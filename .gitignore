@@ -1,0 +1,17 @@
+.tomcat/
+.tomcat-rest/
+.artifacts/
+data/
+logs/
+out/
+dist/
+__pycache__/
+*.pyc
+*.class
+*.log
+选课系统-*.zip
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
