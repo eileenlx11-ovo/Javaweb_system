@@ -1,6 +1,7 @@
 """从老师和学生的正常操作验证教务规则。数据在专用测试实例中。"""
 import concurrent.futures
 import unittest
+import uuid
 from test_rest_http import Client
 
 
@@ -75,3 +76,37 @@ class ClassroomTest(unittest.TestCase):
         finally:
             self.assertEqual(self.admin.call('PUT','/admin/courses/C002',original)[0],200)
 
+
+    def test_concurrent_cross_field_account_collision(self):
+        other = Client()
+        other.login('admin')
+        key = uuid.uuid4().hex[:12]
+        clients = [self.admin, other]
+
+        def create(i):
+            return clients[i].call('POST', '/admin/users', {
+                'id': key+str(i), 'username': key+str(1-i), 'name': '并发注册',
+                'role': 'STUDENT', 'password': '123456'
+            })[0]
+
+        with concurrent.futures.ThreadPoolExecutor(2) as pool:
+            self.assertEqual(sorted(pool.map(create, (0,1))), [201,409])
+
+    def test_concurrent_room_assignment(self):
+        other = Client()
+        other.login('admin')
+        key = uuid.uuid4().hex[:12]
+        clients = [self.admin, other]
+
+        template = self.course('C001')
+
+        def create(i):
+            return clients[i].call('POST','/admin/courses',dict(template,
+                id=key+str(i),teacherId='T00'+str(i+1),location=key,day=7,startPeriod=11,endPeriod=12))[0]
+
+        try:
+            with concurrent.futures.ThreadPoolExecutor(2) as pool:
+                self.assertEqual(sorted(pool.map(create, (0,1))), [201,409])
+        finally:
+            for i in (0,1):
+                self.admin.call('DELETE','/admin/courses/'+key+str(i))

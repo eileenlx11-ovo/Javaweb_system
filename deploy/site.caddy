@@ -1,22 +1,11 @@
-# 内测只监听回环地址。正式域名启用时按说明同时移除 bind 行。
+# 内测站点。Tomcat 同时提供页面和 API。
 http://127.0.0.1:18281 {
     bind 127.0.0.1
     encode zstd gzip
-    header {
-        X-Content-Type-Options nosniff
-        X-Frame-Options DENY
-        Referrer-Policy same-origin
-    }
-    @api path /student-registration/api /student-registration/api/*
-    handle @api {
-        reverse_proxy 127.0.0.1:8080 {
-            header_up X-Forwarded-For {remote_host}
-            header_up X-Forwarded-Proto {scheme}
-        }
-    }
-    handle {
-        root * /opt/student-registration/current/web
-        header Cache-Control "no-cache"
-        file_server
+    redir / /student-registration/
+    reverse_proxy /student-registration/* 127.0.0.1:8080 {
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+        header_up X-Forwarded-Port {http.request.port}
     }
 }

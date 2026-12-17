@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const frontend = path.join(__dirname, '..', 'frontend');
+const frontend = path.join(__dirname, '..', 'src', 'main', 'webapp');
 const generator = fs.readFileSync(path.join(frontend, 'attendance.js'), 'utf8');
 const jspdf = require(path.join(frontend, 'vendor', 'jspdf.umd.min.js'));
 let receivedBlob;

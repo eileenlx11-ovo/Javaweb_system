@@ -8,14 +8,14 @@ from zipfile import ZIP_DEFLATED, ZipFile
 def main():
     root = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output', type=Path, default=root / '选课系统-Listener操作日志.zip')
+    parser.add_argument('--output', type=Path, default=root / '选课系统-Maven.zip')
     target = parser.parse_args().output.resolve()
-    files = [root / name for name in ('README.md', 'THIRD-PARTY.md', '.gitignore', 'docs/api.md')]
-    for folder in ('backend', 'frontend', 'scripts', 'config', 'tests'):
+    files = [root / name for name in ('README.md', 'THIRD-PARTY.md', '.gitignore', 'pom.xml', '.gitattributes')]
+    for folder in ('src', 'db', 'deploy', 'docs', 'scripts', 'config', 'tests'):
         for path in (root / folder).rglob('*'):
             if not path.is_file() or '__pycache__' in path.parts or path.suffix in ('.pyc', '.class'):
                 continue
-            if path.suffix in ('.db', '.zip', '.log') or path.name.endswith('.migration-admin.txt'):
+            if path.suffix in ('.db', '.zip', '.log') or path.name.endswith('.env'):
                 continue
             files.append(path)
     names = {'student-registration/' + p.relative_to(root).as_posix(): p for p in files}

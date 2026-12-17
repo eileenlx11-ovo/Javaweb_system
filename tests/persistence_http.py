@@ -1,12 +1,13 @@
 """在测试 Tomcat 停止/重启两侧执行，验证真正的进程重启持久化。"""
 import hashlib
 import pathlib
+import os
 import pickle
 import sys
 from test_rest_http import Client
 
-path = pathlib.Path('.artifacts/rest-test/restart-state.bin')
-log = path.parent / 'runtime/logs/operation.log'
+log = pathlib.Path(os.environ.get('COURSE_LOG_DIR', '.artifacts/rest-test/runtime/logs')) / 'operation.log'
+path = log.parent / 'restart-state.bin'
 if sys.argv[1] == 'prepare':
     client=Client(); client.login(remember=True); client.clear()
     status,item,_=client.call('POST','/enrollments',{'courseId':'C001'})
@@ -37,13 +38,5 @@ elif sys.argv[1] == 'check':
     assert len(added)==2 and '查询已选课程' in added[0] and 'Cookie 恢复登录' in added[1], added
     assert all('S001' in line for line in added)
     print(f'PASS operation.log: {old_size} bytes preserved, {len(added)} new rows after actual Tomcat restart')
-elif sys.argv[1] == 'legacy':
-    for username, student, record, course in [('admin','S001','V1-ALPHA','C002'),('student02','S002','V1-BETA','C005')]:
-        client=Client()
-        session,_=client.login(username)
-        assert (session['user']['role'],session['user']['id']) == ('STUDENT',student)
-        status,items,_=client.call('GET','/enrollments')
-        assert status==200 and [(row['id'],row['course']['id']) for row in items['items']]==[(record,course)]
-    print('PASS Tomcat HTTP: both legacy accounts retain their own enrollment IDs and course IDs')
 else:
-    raise ValueError('使用 prepare、check 或 legacy')
+    raise ValueError('使用 prepare 或 check')

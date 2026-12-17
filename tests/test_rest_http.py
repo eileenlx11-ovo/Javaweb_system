@@ -8,7 +8,7 @@ import urllib.error
 import urllib.request
 
 BASE = os.environ.get('REST_TEST_URL', 'http://localhost:18082/student-registration/api')
-ORIGIN = 'http://localhost:18081'
+ORIGIN = BASE.split('/student-registration/')[0]
 
 class Client:
     def __init__(self):
@@ -112,6 +112,31 @@ class RestTest(unittest.TestCase):
             self.assertEqual(client.call(method,path,body)[0], 401)
         self.assertEqual(client.call('POST','/session',{'username':'admin','password':'bad'})[0],401)
 
+    def test_failed_password_login_revokes_previous_session_and_remember_token(self):
+        for failure, expected in [({'username':'student01','password':'bad'},401), ({},400)]:
+            client = Client()
+            client.login(remember=True)
+            saved = list(client.jar)
+            self.assertEqual(client.call('POST','/session',failure)[0], expected)
+            self.assertFalse(list(client.jar))
+            replay = Client()
+            for cookie in saved:
+                replay.jar.set_cookie(cookie)
+            self.assertEqual(replay.call('GET','/session')[0],401)
+            self.assertEqual(replay.call('POST','/session',{'source':'cookie'})[0],401)
+
+    def test_all_teacher_course_operations_are_scoped(self):
+        teacher = Client()
+        teacher.login('teacher01')
+        for method, path, body in [
+            ('GET','/teacher/courses/C002/students',None),
+            ('PUT','/teacher/courses/C002/teaching-info',{}),
+            ('POST','/teacher/courses/C002/announcements',{'title':'test','content':'test'}),
+            ('POST','/teacher/capacity-requests',{'courseId':'C002','requestedCapacity':70,'reason':'test'})
+        ]:
+            status, data, _ = teacher.call(method,path,body)
+            self.assertEqual((status,data['error']['code']), (403,'data_ownership_forbidden'))
+
     def test_logout_revokes_cookie_and_server_token(self):
         client = Client(); _, h = client.login(remember=True)
         saved = list(client.jar)
@@ -149,7 +174,7 @@ class RestTest(unittest.TestCase):
         self.assertEqual(self.c.call('POST','/enrollments',{'courseId':'C001'},headers={'Origin':'https://untrusted.example'})[0],403)
         self.assertEqual(self.c.call('GET','/courses?state=unknown')[0],400)
 
-    def test_preflight_allows_separate_frontend(self):
+    def test_preflight_allows_same_origin(self):
         status,body,h=Client().call('OPTIONS','/enrollments',headers={'Access-Control-Request-Method':'DELETE','Access-Control-Request-Headers':'x-csrf-token,if-match'})
         self.assertEqual((status,body),(204,None))
         self.assertEqual(h['Access-Control-Allow-Origin'],ORIGIN)

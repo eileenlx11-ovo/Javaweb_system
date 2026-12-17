@@ -1,10 +1,10 @@
-﻿param([string]$TomcatHome='', [string]$JdkHome='', [string]$RuntimeDir='', [int]$Port=18280)
+﻿param([string]$TomcatHome='', [string]$JdkHome='', [string]$RuntimeDir='', [int]$Port=8080)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'resolve-tools.ps1')
-$TomcatHome=Resolve-TomcatHome $TomcatHome
 $JdkHome=Resolve-JdkHome $JdkHome
+$TomcatHome=Resolve-TomcatHome $TomcatHome
 $projectDir=Split-Path -Parent $PSScriptRoot
-if (-not $RuntimeDir) { $RuntimeDir=Join-Path $projectDir '.tomcat-rest' }
+if (-not $RuntimeDir) { $RuntimeDir=Join-Path $projectDir '.artifacts\tomcat-10' }
 $RuntimeDir=[IO.Path]::GetFullPath($RuntimeDir)
 $stopArgs=@("-Dcatalina.home=$TomcatHome","-Dcatalina.base=$RuntimeDir",'-classpath',"$TomcatHome\bin\bootstrap.jar;$TomcatHome\bin\tomcat-juli.jar",'org.apache.catalina.startup.Bootstrap','stop')
 $argfile=New-JavaArgumentFile $projectDir ('stop-' + (Get-InstanceTag $RuntimeDir)) $stopArgs

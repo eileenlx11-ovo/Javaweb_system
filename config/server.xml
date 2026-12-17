@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Server port="18005" shutdown="SHUTDOWN">
+<Server port="8005" shutdown="SHUTDOWN">
     <Listener className="org.apache.catalina.startup.VersionLoggerListener" />
     <Service name="Catalina">
-        <Connector address="127.0.0.1" port="18080" protocol="HTTP/1.1" connectionTimeout="20000" URIEncoding="UTF-8" />
+        <Connector address="127.0.0.1" port="8080" protocol="HTTP/1.1" connectionTimeout="20000" URIEncoding="UTF-8" />
         <Engine name="Catalina" defaultHost="localhost">
-            <Host name="localhost" appBase="webapps" unpackWARs="true" autoDeploy="true" />
+            <Host name="localhost" appBase="webapps" unpackWARs="false" autoDeploy="false" />
         </Engine>
     </Service>
 </Server>

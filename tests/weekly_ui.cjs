@@ -1,7 +1,7 @@
 /* 仅由 academic_ui 在隔离测试站调用。和用户的预选流程一致，实际点击并下载当前视图。 */
 const assert = require('node:assert/strict');
 module.exports = async function weeklyUI(page) {
-  assert.match(page.url(), /^http:\/\/127\.0\.0\.1:(18481|18083)\//);
+  assert.match(page.url(), /^http:\/\/127\.0\.0\.1:(18480|18082)\/student-registration\//);
   const find = s=>page.locator(s);
   const tab = async (name,ready) => {
     await find(`[data-tab="${name}"]`).click();

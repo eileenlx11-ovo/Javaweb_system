@@ -1,6 +1,7 @@
 """在测试 Tomcat 上核对课堂演示、过滤规则、用户归属、文件及管理员记录。"""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import os
 from urllib.parse import quote
 import unittest
 from xml.etree import ElementTree
@@ -9,7 +10,7 @@ from test_rest_http import BASE, Client
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = BASE == 'http://127.0.0.1:18480/student-registration/api'
-LOG = ROOT / '.artifacts' / ('listener-demo' if DEMO else 'rest-test') / 'runtime/logs/operation.log'
+LOG = Path(os.environ.get('COURSE_LOG_DIR', ROOT / '.artifacts/rest-test/runtime/logs')) / 'operation.log'
 
 
 def lines():
@@ -18,8 +19,8 @@ def lines():
 
 class ListenerRegistration(unittest.TestCase):
     def test_registered_in_tomcat(self):
-        xml = ElementTree.parse(ROOT / 'backend/src/main/webapp/WEB-INF/web.xml')
-        self.assertIn('edu.demo.listener.OperationLogListener',
+        xml = ElementTree.parse(ROOT / 'src/main/webapp/WEB-INF/web.xml')
+        self.assertIn('edu.demo.controller.OperationLogListener',
                       [e.text for e in xml.findall('.//{*}listener-class')],
                       '需要在 web.xml 注册请求监听器，仅有数据库监听器不能记录每次请求。')
 

@@ -8,7 +8,7 @@
             workDir="${java.io.tmpdir}/work">
         <Valve className="org.apache.catalina.valves.RemoteIpValve"
                internalProxies="127\.0\.0\.1" remoteIpHeader="X-Forwarded-For"
-               protocolHeader="X-Forwarded-Proto" />
+               protocolHeader="X-Forwarded-Proto" portHeader="X-Forwarded-Port" />
       </Host>
     </Engine>
   </Service>

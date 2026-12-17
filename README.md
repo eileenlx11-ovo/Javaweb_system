@@ -1,64 +1,83 @@
-# 选课系统 · Listener 操作日志
+# 教务选课平台
 
-系统使用 Java Servlet 提供 REST 接口，前端通过 Fetch 获取 JSON 数据。课程、选课记录和账号保存在 H2 数据库中。请求监听器记录业务操作，并将日志追加到本地文件。
+学生选课、教师授课与教务管理共用一个应用。浏览器从同一个 WAR 加载 HTML、CSS、JavaScript 和 `./api` 接口，无需另开前端端口。
 
-## 运行环境
+## 快速运行
 
-Windows、JDK 17 或更高版本、Apache Tomcat 9、Python 3。启动脚本通过 JAVA_HOME 和 CATALINA_HOME 定位 JDK 和 Tomcat。项目已包含所需的 H2 和 Gson 依赖。
+准备 **JDK 17+、Maven 3.9+、Tomcat 10.1、MySQL 8.0.19+（8.0 系列）**，让 `JAVA_HOME` 指向 JDK、`CATALINA_HOME` 指向 Tomcat。以下命令在仓库根目录执行。
 
-## 启动系统
+1. 在 MySQL 客户端建库，先导入表结构和公共目录。只有本地演示库才执行最后一行。正式库首次创建管理员的办法见 [数据库说明](db/README.md)。
 
-1. 完整解压项目，双击 [scripts/start-all.bat](scripts/start-all.bat)。
-2. 打开[选课系统](http://127.0.0.1:18281/)。前端使用 18281 端口，后端使用 18280 端口。
-3. 本地测试账号包括学生 `student01`、教师 `teacher01` 和管理员 `admin`，初始密码为 `123456`。管理员可在「批次与时间」设置选课时段，在「操作日志」按操作人和课程编号查询记录。
+```sql
+CREATE DATABASE IF NOT EXISTS student_registration CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE student_registration;
+SOURCE db/schema.sql
+SOURCE db/catalog-seed.sql
+SOURCE db/demo-users.sql
+```
 
-首次启动时系统会在 `data/student-registration.mv.db` 创建数据库并写入初始数据。后续启动沿用原数据库。
+2. 在启动 Tomcat 的 PowerShell 窗口配置连接。URL 中关闭 TLS 的参数仅供本机开发。正式部署使用 `COURSE_APP_MODE=prod`，新密码至少 12 位，本地默认至少 6 位。
 
-## 日志记录
+```powershell
+$env:COURSE_DB_URL = 'jdbc:mysql://127.0.0.1:3306/student_registration?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false'
+$env:COURSE_DB_USER = '<业务数据库用户名>'
+$env:COURSE_DB_PASSWORD = '<业务数据库密码>'
+$env:COURSE_APP_MODE = 'dev'
+```
 
-[web.xml](backend/src/main/webapp/WEB-INF/web.xml) 注册请求监听器。Tomcat 在请求开始和结束时分别调用 [OperationLogListener](backend/src/main/java/edu/demo/listener/OperationLogListener.java) 的 `requestInitialized` 和 `requestDestroyed`。[BusinessOperation](backend/src/main/java/edu/demo/listener/BusinessOperation.java) 按 HTTP 方法和接口路径筛选业务请求。[ResponseStatusFilter](backend/src/main/java/edu/demo/filter/ResponseStatusFilter.java) 将响应状态码传给监听器。操作人取自已有认证流程确认的身份，未取得身份的请求标为未登录访客。业务 Servlet 保持原样。
+3. 构建并部署到新准备的 Tomcat 实例。Maven 自动解析依赖并运行单元测试。
 
-系统以 UTF-8 编码向 `logs/operation.log` 逐行追加记录。每行包含北京时间、操作人、客户端 IP、请求方法、访问地址、状态码、耗时（毫秒）和操作类型。静态资源、健康检查与自动轮询不计入业务日志。请求正文、密码和 Cookie 不写入日志。
+```powershell
+mvn clean package
+Copy-Item -LiteralPath 'target\student-registration.war' -Destination "$env:CATALINA_HOME\webapps\"
+& "$env:CATALINA_HOME\bin\catalina.bat" run
+```
 
-## 功能验证
+4. 在浏览器打开 [选课平台](http://127.0.0.1:8080/student-registration/)，保留地址末尾的斜杠。[健康检查](http://127.0.0.1:8080/student-registration/api/health) 会实际查询当前学期。[门户接口](http://127.0.0.1:8080/student-registration/api/public/portal) 应能返回 69 个教学班。
 
-双击 [scripts/demo-listener.bat](scripts/demo-listener.bat) 可在独立的 Tomcat 实例和测试数据库上执行四项请求。脚本临时设置测试批次，核对文本日志与数据库记录，完成后关闭测试实例。测试不改变日常选课记录。
+Windows 也可在完成第 2 步后用 `scripts/start-webapp.ps1` 构建并启动独立 Tomcat 实例，默认运行目录为 `.artifacts/tomcat-10`，HTTP 端口 8080，关闭端口 8005。可用 `-Maven` 指定本地 `mvn.cmd`。该方式和第 3 步选择一种即可。
 
-| 操作 | 请求 | 预期状态码 |
+## 演示账号
+
+| 身份 | 用户名 | 可验证的功能 |
 | --- | --- | --- |
-| 未登录访问 | `GET /api/courses` | 401 |
-| 用户登录 | `POST /api/session` | 201 |
-| 查询课程 | `GET /api/courses?q=C002&state=all` | 200 |
-| 提交选课 | `POST /api/enrollments` | 201 |
+| 学生 | `student01` 至 `student13` | 查课、同课换班、预选、候补、周课表与学分进度 |
+| 教师 | `teacher01` 至 `teacher12` | 本人名单、点名册、教学说明、公告、扩容与换教室申请 |
+| 教务 | `admin` | 账号、排课、批次、审批、CSV 导入、调剂与日志 |
 
-测试端口为 18480 和 18405。独立测试日志保存在 `.artifacts/listener-demo/runtime/logs/operation.log`，再次运行时在原文件末尾追加记录。
+演示密码统一为 `123456`，也可用学工号登录。公共目录保留原始的 **2026 年 12 月 8 日至 16 日** 分年级批次（北京时间）。超出时间窗时仍可查课、收藏和预选。要演示正式选课，可由管理员在“批次与时间”调整学期窗口和对应年级的批次，或使用下面的隔离测试流程。示例中 C001 和 C009 是平行班，C007 有候补和待审批扩容申请。
 
-完整测试入口为 [scripts/test-rest.ps1](scripts/test-rest.ps1)。文档索引：[业务需求与规则](docs/requirements.md)、[系统架构与分层设计](docs/architecture.md)、[技术债与问题清单](docs/tech-debt.md)、[接口说明](docs/api.md)、[依赖与许可](THIRD-PARTY.md)。
+## 四层分工
 
-## 旧版数据迁移
+- [View](src/main/webapp/) 使用原生 HTML、CSS、JavaScript 和 fetch。课堂点名册、课表 PDF 使用随包的浏览器资源。
+- [Controller](src/main/java/edu/demo/controller/) 负责 Servlet、Filter、Listener、路由、Cookie、CSRF、ETag 和 JSON。只有 AppContext 负责装配服务与 DAO。
+- [Service](src/main/java/edu/demo/service/) 负责身份、课程目录、选课、教师、教务和通知六个领域，决定事务边界并执行选课与学分规则。
+- [DAO](src/main/java/edu/demo/dao/) 独占 JDBC、MySQL 配置、参数化查询和事务连接。[Model](src/main/java/edu/demo/model/) 提供领域记录与响应视图，登录凭据不进入响应。
 
-先正常关闭原项目并备份原目录，再把整个 `data` 目录复制到解压后的新项目中，最后启动。只有空库才生成演示账号和选课记录。
+操作日志逐行追加到 `COURSE_LOG_DIR`、`student.logDir` 或默认的 `<catalina.base>/logs/operation.log`，同时写入 `operation_logs`。用访客查课、学生登录、查询和选课后，可在教务的操作日志页对照文件核查。探活、门户、自动轮询和成功的日志查询不会产生记录。
 
-v4 首次升级前会生成 `student-registration.before-v5.zip`。同门课程已有正式选课的，预选转为收藏。只预选了多个平行班的，按原记录时间保留最近的一个，时间相同则保留编号靠前的班。其他班仍可在「收藏与候补」找到，原有余量提醒不变。v3 升级会先保留 `before-v4.zip`，并补充原演示库的培养方案与批次。
+## 测试
 
-## 预置学期与测试账号
+```powershell
+mvn test
+python -X utf8 tests/test_rest_architecture.py
+node --check src/main/webapp/app.js
+node tests/attendance_pdf_check.cjs
+```
 
-示例采用四年制本科和北京时间。2026–2027 学年第一学期的十二月安排是分年级补退选，教务可在「批次与时间」修改。正式选课、换课、退课及加入候补须在适用时段内。学生可以提前查课、收藏和预排。
+JUnit 5 测试无需运行 MySQL 或 Tomcat。首次使用 Maven 需要下载依赖。Python 检查目录、同源地址和静态资源，Node 检查前端及 PDF。
 
-| 学生入口 | 年级 | 演示补退选窗口（2026 年，北京时间） |
-| --- | --- | --- |
-| student02 | 2023 级 | 12 月 8 日 09:00 至 10 日 17:00 |
-| student01 | 2024 级 | 12 月 11 日 09:00 至 12 日 17:00 |
-| student07 | 2025 级 | 12 月 13 日 09:00 至 14 日 17:00 |
-| student13 | 2026 级 | 12 月 15 日 09:00 至 16 日 17:00 |
+**完整 HTTP 回归会改动测试数据。** 另建一个空的 MySQL 测试库，按上述顺序导入三份 SQL。在新的终端设置专属 `COURSE_DB_URL`、用户和密码。下列流程用独立端口和日志目录，先核对原始批次，再按测试当天的时间开放 2024 级。
 
-在登录页展开「演示账号」可以一键填入账号。可用用户名或学工号登录，例如 `student07` 和 `S007` 对应同一位学生，演示账号初始密码为 `123456`。教师 `teacher01` 可查看授课名单、下载中文点名册、发布公告、提交扩容或换教室申请。`admin` 负责审批、调剂、课程与账号维护、批次设置和日志查询。
+```powershell
+$env:REST_TEST_URL = 'http://127.0.0.1:18082/student-registration/api'
+$env:COURSE_LOG_DIR = "$PWD\.artifacts\rest-test\runtime\logs"
+.\scripts\start-webapp.ps1 -Port 18082 -ShutdownPort 18006 -RuntimeDir .artifacts\rest-test\runtime
+.\scripts\test-rest.ps1 -Http
+```
 
-## 培养方案和预选
+重启持久化和三角色浏览器检查也使用该测试实例。先运行 `python tests/persistence_http.py prepare`，正常重启同一个测试实例后执行 `python tests/persistence_http.py check`。保持该数据，设置 `REST_UI_URL=http://127.0.0.1:18082/student-registration/` 后执行 `node tests/academic_ui.cjs`。浏览器测试需要可加载 Playwright 的 Node 环境和已缓存的 Chromium，可用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定浏览器。
 
-- 「我的培养方案」按入学年级和专业匹配，列出八学期课程。展开通识教育、学科基础、专业教育和实践教学，可查课程性质、建议学期、修读状态及本学期教学班。
-- 各模块的必修课须通过，限选和任选按该模块的最低选修学分认定。在读课程与已获学分分开统计。方案外的成绩可以查看。方案、学分要求和批次日期均为教学示例。
-- 「本学期建议」按专业、入学年级和当前学期筛选已开班且尚未通过的课程。「培养方案内」显示该年级方案中本学期开班的全部课程。「全部课程」也包含方案外开课。分类数量按教学班统计，平行班在列表中归到同一门课程。
-- 同一门课的多个教学班共用 `courseGroup`，选课时按组限制。预选 C001 后，点 C009 的「预选换到此班」并确认即可换班。预选不占名额。正式选课时，系统会重新核对批次、余量、学分与时间冲突。满员课程可在允许的批次内申请候补。
-- 在「已选课程与课表」中，点预选课名可以查看其他教学班，点 × 可移出预选。两门课时间重叠时，课表会列出冲突课程、班号和重叠时段。正式课和预选课分开标记。
-- 「下载课表 PDF」和浏览器打印都采用横向周课表，跟随「显示预选」的设置。左侧为示例作息时间，学校实际时间可在 `frontend/timetable.js` 的 `periods` 中修改，页面和导出同步生效。
+## 文档
+
+[业务规则和验收矩阵](docs/requirements.md) · [架构与并发设计](docs/architecture.md) · [API 契约](docs/api.md) · [数据库与 IDEA 配置](db/README.md) · [部署和回退](deploy/README.md) · [第三方依赖](THIRD-PARTY.md) · [技术债](docs/tech-debt.md)

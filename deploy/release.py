@@ -1,16 +1,12 @@
 """Ubuntu 24.04 的单实例发布。由管理员在服务器本地执行，不管理 DNS 或现有 Caddy。"""
 import argparse
-import fcntl
-import getpass
 import hashlib
 import json
 import os
-import pwd
 import re
 import shutil
 import socket
 import subprocess
-import sys
 import tempfile
 import time
 import urllib.request
@@ -21,17 +17,16 @@ HERE = Path(__file__).resolve().parent
 HOME = Path('/opt/student-registration')
 LIVE = HOME / 'current'
 PREVIOUS = HOME / 'previous'
-STATE = Path('/var/lib/student-registration')
-DB = STATE / 'db/student-registration.mv.db'
 LOGS = Path('/var/log/student-registration')
 CONFIG = Path('/etc/student-registration')
-TC = Path('/opt/tomcat9')
+TC = Path('/opt/tomcat10')
 JAVA = Path('/usr/lib/jvm/java-17-openjdk-amd64/bin/java')
 SERVICE = 'student-registration.service'
 UNIT = Path('/etc/systemd/system') / SERVICE
 USER = 'student-reg'
 API = 'http://127.0.0.1:8080/student-registration/api/'
-STAGE_ORIGIN = 'http://127.0.0.1:18281'
+WAR = HERE.parent / 'target/student-registration.war'
+ENV_FILE = CONFIG / 'student-registration.env'
 
 
 def require(ok, message):
@@ -40,26 +35,33 @@ def require(ok, message):
 
 
 def version(directory):
-    value = (directory / 'web/release.txt').read_text().strip()
-    require(re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9.-]+-[0-9a-f]{12}', value), '版本编号无效')
-    return value
+    with ZipFile(directory / 'tomcat/webapps/student-registration.war') as archive:
+        return archive.read('WEB-INF/classes/release.txt').decode().strip()
 
 
 def verify():
-    for line in (HERE / 'SHA256SUMS').read_text().splitlines():
-        expected, name = line.split('  ', 1)
-        f = (HERE / name).resolve()
-        require(f.is_relative_to(HERE) and f.is_file() and
-                hashlib.sha256(f.read_bytes()).hexdigest() == expected, '文件校验失败 ' + name)
-    return version(HERE / 'release')
+    require(WAR.is_file(), '请先执行 mvn clean package 或将已核验的 WAR 放入 target')
+    with ZipFile(WAR) as archive:
+        require(archive.testzip() is None, 'WAR 文件损坏')
+        files = set(archive.namelist())
+        require({'index.html', 'app.js', 'config.js', 'styles.css', 'campus.css',
+                 'assets/campus.png', 'WEB-INF/web.xml', 'WEB-INF/classes/release.txt'} <= files, 'WAR 内容不完整')
+        release = archive.read('WEB-INF/classes/release.txt').decode().strip()
+        require(re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9.-]+', release), '版本编号无效')
+        require(archive.read('release.txt').decode().strip() == release, '前后端版本不一致')
+    return release
 
 
 def install_release():
     label = verify()
-    dest = HOME / 'releases' / label
-    require(not dest.exists(), '相同版本已存在。请核对 current 指向，禁止覆盖旧版本。')
+    fingerprint = hashlib.sha256(WAR.read_bytes()).hexdigest()[:12]
+    dest = HOME / 'releases' / (label + '-' + fingerprint)
+    require(not dest.exists(), '相同 WAR 已存在，请核对当前版本')
     root = Path(tempfile.mkdtemp(dir=dest.parent))
-    shutil.copytree(HERE / 'release', root, dirs_exist_ok=True)
+    (root / 'tomcat/webapps').mkdir(parents=True)
+    (root / 'tomcat/conf').mkdir()
+    shutil.copyfile(WAR, root / 'tomcat/webapps/student-registration.war')
+    shutil.copyfile(HERE / 'server.xml', root / 'tomcat/conf/server.xml')
     for name in ['web.xml', 'catalina.properties', 'context.xml']:
         shutil.copyfile(TC / 'conf' / name, root / 'tomcat/conf' / name)
     # release 只包含公开资源和程序。不得把数据库、初始凭据或日志放到这里。
@@ -73,35 +75,6 @@ def link(target, path):
     tmp = HOME / ('.' + path.name + '-' + str(time.time_ns()))
     tmp.symlink_to(target)
     os.replace(tmp, path)
-
-
-def offline_init(source):
-    require(sys.stdin.isatty(), '请在本人控制的交互终端运行初始设置，禁止通过聊天传递密码')
-    password = getpass.getpass('A001 管理员新密码（12–64 位）: ')
-    require(12 <= len(password) <= 64 and password.strip() == password and
-            password == getpass.getpass('再次输入: '), '口令不一致或长度不符')
-    # 在建立正式目录前验证并准备数据库。错误口令、错误源库均可直接重试。
-    with tempfile.TemporaryDirectory(dir=STATE.parent) as tmp:
-        work = Path(tmp)
-        with ZipFile(HERE / 'release/tomcat/webapps/student-registration.war') as z:
-            z.extractall(work)
-        shutil.copyfile(HERE / 'tools/CloudInit.class', work / 'CloudInit.class')
-        arguments = ['.']
-        if source:
-            shutil.copyfile(source, work / 'input.mv.db')
-            arguments.append('input.mv.db')
-        for p in [work, *work.rglob('*')]:
-            shutil.chown(p, USER, USER)
-        cp = '.:WEB-INF/classes:WEB-INF/lib/*:/opt/tomcat9/lib/servlet-api.jar'
-        subprocess.run(['runuser','-u',USER,'--',JAVA,'-Dfile.encoding=UTF-8','-cp',cp,'CloudInit',*arguments],
-                       check=True, cwd=work, input=(password+'\n').encode())
-        STATE.mkdir()
-        DB.parent.mkdir(mode=0o700)
-        shutil.chown(DB.parent, USER, USER)
-        with (work/DB.name).open('rb') as src, DB.open('xb') as dest:
-            shutil.copyfileobj(src, dest)
-        DB.chmod(0o600)
-        shutil.chown(DB, USER, USER)
 
 
 def ctl(*args):
@@ -123,21 +96,16 @@ def health(label):
     return False
 
 
-def first(source):
-    require(not HOME.exists() and not STATE.exists() and not UNIT.exists() and not CONFIG.exists()
-            and not LOGS.exists(), '已有项目目录或服务，拒绝重新初始化。升级请用 update。')
-    require(sys.stdin.isatty(), '请由本人在服务器交互终端进行首次初始化')
-    if source:
-        require(source.is_file() and source.name.endswith('.mv.db'), '请选择离线 v5 数据库副本')
+def first():
+    require(not HOME.exists() and not UNIT.exists() and not LOGS.exists(),
+            '已有项目目录或服务，请核对后使用 update。')
+    require(ENV_FILE.is_file(), '请先按部署说明配置 MySQL 环境文件')
     with socket.socket() as s:
         s.bind(('127.0.0.1',8080))
-    offline_init(source)
     (HOME / 'releases').mkdir(parents=True)
-    CONFIG.mkdir()
     LOGS.mkdir(mode=0o700)
     shutil.chown(LOGS, USER, USER)
     dest = install_release()
-    (CONFIG/'origin').write_text('ORIGIN='+STAGE_ORIGIN+'\n')
     shutil.copyfile(HERE/'site.caddy', CONFIG/'site.caddy')
     shutil.copyfile(HERE/SERVICE, UNIT)
     link(dest, LIVE)
@@ -147,7 +115,7 @@ def first(source):
 
 
 def switch(rollback):
-    require(LIVE.is_symlink() and DB.is_file(), '未找到现有服务或数据库')
+    require(LIVE.is_symlink() and ENV_FILE.is_file(), '未找到现有服务或配置文件')
     old = LIVE.resolve(strict=True)
     require(old.parent == HOME/'releases', '当前版本路径异常')
     if rollback:
@@ -158,15 +126,8 @@ def switch(rollback):
         require(UNIT.read_bytes() == (HERE/SERVICE).read_bytes(), '服务配置已变化，请先人工核对')
         new = install_release()
     require(health(version(old)), '原服务未通过健康检查，暂不切换')
-    backups = STATE/'backups'
-    backups.mkdir(mode=0o700, exist_ok=True)
-    backup = backups/(version(old)+'-'+str(time.time_ns()))
-    backup.mkdir(mode=0o700)
     ctl('stop',SERVICE)
     try:
-        # H2 正常关闭后备份，日志始终放在版本目录之外。
-        shutil.copy2(DB, backup/DB.name)
-        print('DATABASE BACKUP', backup, flush=True)
         link(new, LIVE)
         ctl('start',SERVICE)
         if not health(version(new)):
@@ -183,25 +144,25 @@ def switch(rollback):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('action', choices=['verify','install','update','rollback'])
-    parser.add_argument('--from-copy', type=Path)
     args = parser.parse_args()
     label = verify()
     print('VERIFIED',label,flush=True)
     if args.action == 'verify':
         return
+    import fcntl
+    import pwd
     require(os.geteuid()==0,'需要由服务器管理员执行')
-    require(args.action == 'install' or not args.from_copy,'仅首次部署可以导入副本')
     require(JAVA.is_file() and all((TC/file).is_file() for file in (
         'lib/servlet-api.jar','bin/bootstrap.jar','bin/tomcat-juli.jar','conf/web.xml',
-        'conf/context.xml','conf/catalina.properties')),'请先安装 Java 17 并准备 /opt/tomcat9')
+        'conf/context.xml','conf/catalina.properties')),'请先安装 Java 17 并准备 /opt/tomcat10')
     info = subprocess.check_output([JAVA,'-cp',TC/'lib/catalina.jar','org.apache.catalina.util.ServerInfo'], text=True)
-    require('Apache Tomcat/9.' in info, '当前 WAR 使用 javax.servlet，请提供 Tomcat 9')
+    require('Apache Tomcat/10.1.' in info, '请提供 Tomcat 10.1')
     require(pwd.getpwnam(USER).pw_uid != 0, '必须使用非 root 服务用户')
     os.umask(0o022)
     with open('/run/student-registration-release.lock','a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if args.action == 'install':
-            first(args.from_copy)
+            first()
         else:
             switch(args.action == 'rollback')
 

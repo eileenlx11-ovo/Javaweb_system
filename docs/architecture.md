@@ -1,6 +1,16 @@
 # 系统架构与分层设计文档
 
-本文档记录教务选课平台的**课程硬约束**、**现状架构诊断**、**16 张核心表数据模型**、**已拍板的 4 项架构演进决策**（吸收《WEB 应用开发》实验指南（一）的优秀工程规范），以及最终目标的**「横向四层 × 纵向业务域」**架构蓝图与 Git 规范。
+当前版本为 Maven 3.9 WAR，JDK 17+、Tomcat 10.1、Jakarta Servlet 6.0、MySQL 8.0.19+。以下基线诊断保留用于追溯，实际部署见 [README](../README.md)。
+
+## 当前请求与事务边界
+
+- View 使用 `src/main/webapp` 下的原生静态资源和相对路径 `./api`。Servlet 只映射 `/api` 与 `/api/*`。路径由 `servletPath + pathInfo` 组成，容器错误转发到 `/api/errors`。
+- `AppContext` 单次装配 12 个领域 DAO、共享选课规则与六个服务。`RouteRegistry` 共用路径、方法、权限与操作名。`ResponseStatusFilter → CorsFilter → AuthFilter` 后进入 API 分发器，四个子控制器处理会话与公共接口、学生、教师和教务业务。
+- `OperationLogListener` 根据请求级 `AuditContext` 分别追加 UTF-8 文件、委托 AdminService 入库。身份只从鉴权结果或成功登录读取。两个写入互不依赖，均在业务事务之外。
+- 每笔读写使用单独的 JDBC 连接，隔离级别为 `READ_COMMITTED`。服务层通过 `Transactions` 划定范围，DAO 在当前线程取连接。提交、回滚、移除线程绑定和关闭连接由 TransactionManager 处理。数据访问异常转成 HTTP 503。
+- 选退换、候补、调剂、审批先按班号排序锁相关教学班，再按学工号排序锁学生。释放名额前还纳入候补和提醒接收人，改课纳入受影响的原班学生。获取锁后重新核对版本、资格和容量。候补优先级独立按 `created_at, id` 决定。读课表时在读取 revision 时持学生共享锁，防止课表与 ETag 不属于同一次提交。
+- 校验学分上限的事务共享读取学期行，允许并行，改学期时先更新再核对上限，失败回滚。普通收藏、通知、账号启停不锁学期。账号名尚无对应行时用按标识排序的 MySQL 命名锁防止跨字段重名。排课资源调整与错峰批次各自使用独立的维护锁。命名锁随事务专用的物理连接关闭而释放。
+- 正式选课和预选共享同课互斥规则。数据库用 `favorites.in_draft` 表示预选，JSON 继续使用 `inPlan`。培养方案和学分进度使用 `study_plans`、`study_module_rules` 与强类型视图。
 
 ---
 
@@ -24,7 +34,7 @@
 | --- | --- | --- |
 | **1. 构建与部署** | 无 Maven，PowerShell + Python 双轨手写 `javac`；前后端分端口运行（`18281`/`18280`） | **标准 Maven 3.9 WAR 项目（`pom.xml`）+ 前后端同 WAR 部署**（`src/main/webapp/`，前端统一 `./api/*` 同源相对路径） |
 | **2. 容器与规范** | Apache Tomcat 9 + `javax.servlet.*` | **Apache Tomcat 10.1 + Jakarta Servlet 6.0（`jakarta.servlet.*`）** |
-| **3. 数据库与配置** | 嵌入式 H2 文件库 + `terms(id=1)` 全局写锁 + 路径写进 `conf/student-database.txt` | **独立外部关系型数据库服务（MySQL 8.0 / PostgreSQL）+ 进程环境变量配置**（`COURSE_DB_URL`、`COURSE_DB_USER`、`COURSE_DB_PASSWORD`）+ 独立可复现 `db/` 脚本与 `db/README.md` |
+| **3. 数据库与配置** | 嵌入式 H2 文件库 + `terms(id=1)` 全局写锁 + 路径写进 `conf/student-database.txt` | **独立外部关系型数据库服务（MySQL 8.0）+ 进程环境变量配置**（`COURSE_DB_URL`、`COURSE_DB_USER`、`COURSE_DB_PASSWORD`）+ 独立可复现 `db/` 脚本与 `db/README.md` |
 | **4. JSON 序列化** | 手动提交 `gson-2.13.2.jar` 到 `WEB-INF/lib/` | **通过 Maven `pom.xml` 显式声明并保留 Gson**（40+ 复杂嵌套接口确保转义安全） |
 
 ### 2.2 对《实验指南（一）》的借鉴与取舍
@@ -42,7 +52,7 @@
 
 ---
 
-## 3. 现状架构（`v5.1-baseline`）与分层诊断
+## 3. 历史架构（`v5.1-baseline`）与分层诊断
 
 ```mermaid
 flowchart TD
@@ -75,7 +85,7 @@ flowchart TD
     Listener --> DB
 ```
 
-**现状核心症结**：系统表面上已有 View / Controller / Service / DAO 四层，但属于**“只横切、未纵切，且底层穿透上层”**：
+**基线核心症结**：系统表面上已有 View / Controller / Service / DAO 四层，但属于**“只横切、未纵切，且底层穿透上层”**：
 - View（2,379 行）、Controller（685 行）、Service（1,277 行）各自堆成巨石；
 - `java.sql.Connection` 与 `SQLException` 贯穿整个 Service 层；
 - 21 处写操作争抢 `terms(id=1)` 全局单行锁，与行级 `FOR UPDATE` 重叠；
@@ -119,11 +129,13 @@ erDiagram
     }
 ```
 
-> 数据库演进要点：从嵌入式 H2 迁往外部独立关系型数据库（MySQL 8.0 / PostgreSQL）时，须将 H2 特有语法（`MERGE INTO`、`FETCH FIRST 1 ROW ONLY`、`LOCATE`、`DATEDIFF`、`BACKUP TO`）改写为目标外部库的标准 SQL，并把 `favorites.in_plan` 正名为预选草稿字段或独立表（`TD-04`），同时以行级锁（固定顺序锁课程行 + 学生行）取代全库单行 `terms(id=1)` 全局锁（`TD-06`）。
+> 基线的数据库迁移要求：从嵌入式 H2 迁往外部独立关系型数据库（MySQL 8.0）时，须将 H2 特有语法（`MERGE INTO`、`FETCH FIRST 1 ROW ONLY`、`LOCATE`、`DATEDIFF`、`BACKUP TO`）改写为目标外部库的标准 SQL，并把 `favorites.in_plan` 正名为预选草稿字段或独立表（`TD-04`），同时以行级锁（固定顺序锁课程行 + 学生行）取代全库单行 `terms(id=1)` 全局锁（`TD-06`）。
 
 ---
 
-## 5. 目标架构：横向四层 × 纵向业务域
+## 5. 四层架构与前端后续规划
+
+图中的 ES Modules 目录为后续规划。当前保留原生 app.js、timetable.js、attendance.js 和 CSS 的原始文件布局，前端拆分不在本次升级范围内。
 
 ```mermaid
 flowchart LR
@@ -171,11 +183,11 @@ flowchart LR
 | **Service** | 全部业务不变量（6 道选课规则、候补递补、四向排课冲突、审批流、学分认定）、事务边界编排、组装安全 DTO | `import jakarta.servlet.*`；直接 `import java.sql.*` 或抛出 `SQLException`；把密码哈希暴露给 Controller |
 | **DAO** | 通过环境变量连接外部数据库、参数化 SQL、结果集映射为 `record`、管理事务连接与资源释放、基础设施异常转译 | 编写业务筛选或权限规则；依赖 Service/Controller/Servlet；连库失败时回退硬编码假数据 |
 
-### 5.2 目标 Maven 目录结构
+### 5.2 当前 Maven 目录结构
 
 ```text
 教务选课平台/
-├── pom.xml                           # JDK 17, jakarta.servlet-api 6.0.0 (provided), mysql/pg driver, gson
+├── pom.xml                           # JDK 17, jakarta.servlet-api 6.0.0 (provided), mysql-connector-j, gson
 ├── README.md                         # 环境版本、建库、配置、mvn 构建、Tomcat 10.1 部署、四层职责、验收清单、已知问题
 ├── db/
 │   ├── README.md                     # 外部数据库安装、建库、初始化、环境变量示例（占位密码）、连接自检
@@ -194,10 +206,11 @@ flowchart LR
 │   │   │   ├── controller/           # ApiServlet、子控制器、Filter、OperationLogListener、RouteRegistry、HttpJson、AppContext
 │   │   │   ├── service/              # 6 个领域 Service、StudyProgress、领域异常与校验
 │   │   │   └── dao/                  # DbConfig、TransactionManager、领域 DAO（独占 JDBC）
+│   │   ├── resources/release.txt        # 版本标记
 │   │   └── webapp/                   # View 层（同 WAR 部署）
 │   │       ├── index.html
-│   │       ├── css/
-│   │       ├── js/
+│   │       ├── config.js、app.js、timetable.js、attendance.js
+│   │       ├── styles.css、campus.css、vendor/
 │   │       ├── assets/
 │   │       └── WEB-INF/web.xml
 │   └── test/                         # 分层验证：DAO/Service 单测 + HTTP 契约测试 + UI 回归

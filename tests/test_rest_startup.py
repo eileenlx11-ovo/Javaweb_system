@@ -28,19 +28,18 @@ class LegacyHandler(BaseHTTPRequestHandler):
 
 
 class StartupTest(unittest.TestCase):
-    def test_old_frontend_and_api_are_not_accepted(self):
+    def test_old_service_on_war_port_is_not_accepted(self):
         shell=shutil.which('pwsh') or shutil.which('powershell')
         with ThreadingHTTPServer(('127.0.0.1',0), LegacyHandler) as server:
             thread=threading.Thread(target=server.serve_forever,daemon=True)
             thread.start()
             try:
-                for script in ('start-webapp.ps1','start-frontend.ps1'):
-                    with self.subTest(script=script):
-                        result=subprocess.run([shell,'-NoProfile','-ExecutionPolicy','Bypass','-File',
-                            str(ROOT/'scripts'/script),'-Port',str(server.server_port)],
-                            cwd=ROOT,capture_output=True,timeout=25)
-                        self.assertNotEqual(result.returncode,0)
-                        self.assertIn(b'PORT_IN_USE',result.stdout + result.stderr)
+                script = 'start-webapp.ps1'
+                result=subprocess.run([shell,'-NoProfile','-ExecutionPolicy','Bypass','-File',
+                    str(ROOT/'scripts'/script),'-Port',str(server.server_port)],
+                    cwd=ROOT,capture_output=True,timeout=25)
+                self.assertNotEqual(result.returncode,0)
+                self.assertIn(b'PORT_IN_USE',result.stdout + result.stderr)
             finally:
                 server.shutdown()
                 thread.join()

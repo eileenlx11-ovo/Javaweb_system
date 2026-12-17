@@ -5,8 +5,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 async function main() {
   const base = process.env.REST_UI_URL;
-  if (!base || !/^http:\/\/(localhost|127\.0\.0\.1):(18481|18083)\/?$/.test(base)) throw Error('仅允许测试站点');
-  const browser = await chromium.launch({channel:'chrome', headless:true});
+  if (!base || !/^http:\/\/(localhost|127\.0\.0\.1):(18480|18082)\/student-registration\/$/.test(base)) throw Error('仅允许测试站点');
+  const browser = await chromium.launch({headless:true, executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
   const errors = [];
   async function assertFits(page, name) {
     const widths = await page.evaluate(()=>[document.documentElement.scrollWidth,window.innerWidth]);
@@ -31,6 +31,8 @@ async function main() {
   try {
     const portal = await browser.newPage({viewport:{width:375,height:812}});
     await portal.goto(base);
+    assert.equal(portal.url(),base);
+    assert.equal(await portal.title(),'清北大学 · 本科选课平台');
     await portal.locator('.portal-batch-item').first().waitFor();
     assert.equal(await portal.locator('.portal-batch-item').count(),4);
     assert.equal(await portal.locator('.portal-batch-item.open').count(),1);
@@ -290,8 +292,8 @@ async function main() {
     assert.match(await auditRow.innerText(), /S001/);
     const time=(await auditRow.locator('td').first().innerText()).replace(/\s+/,' ');
     assert.match(time, /\d\d:\d\d:\d\d\.\d{3}$/);
-    const runtime = new URL(base).port==='18481' ? 'qa-server' : 'rest-test/runtime';
-    const log=fs.readFileSync(`.artifacts/${runtime}/logs/operation.log`,'utf8').split(/\r?\n/);
+    const logDir = process.env.COURSE_LOG_DIR || '.artifacts/rest-test/runtime/logs';
+    const log=fs.readFileSync(path.join(logDir,'operation.log'),'utf8').split(/\r?\n/);
     assert.ok(log.some(s=>s.startsWith(time) && s.includes('(S001)') && s.includes('POST /api/enrollments') &&
         s.includes('HTTP 201 | '+latest.durationMs+'ms') && s.includes(latest.detail)));
     await admin.screenshot({path:'.artifacts/operation-log.png'});
