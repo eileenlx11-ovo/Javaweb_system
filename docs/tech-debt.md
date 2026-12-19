@@ -6,11 +6,11 @@
 
 ## 本次升级结果
 
-下方位置与现状均指重构前的基线。已迁移至 Maven 单 WAR、Jakarta Servlet 6 和外部 MySQL 8，部署沿用同一份 PNG，不再转换图片。重构代码位于 `src/main`，验证入口见 [测试说明](../README.md#测试)。并发锁范围见 [当前请求与事务边界](architecture.md#当前请求与事务边界)。
+下方位置与现状均指重构前的基线。已迁移至 Maven 单 WAR、Jakarta Servlet 6 和外部 MySQL 8，部署原样使用各尺寸的 WebP 资源。重构代码位于 `src/main`，验证入口见 [测试说明](../README.md#测试)。并发锁范围见 [当前请求与事务边界](architecture.md#当前请求与事务边界)。
 
 - TD-03、TD-04 已按角色拆分原生页面模块，按浏览器历史恢复视图。预选在数据库中使用 `in_draft`，接口与页面统一使用 `inDraft`。
 - TD-07 的统一路由、控制器拆分及路径归属检查已落地。写事务仍在加锁后重查教师归属，避免检查与更新之间的变更。
-- TD-15 已移除版本回退，保留 `student` 响应别名以兼容既有客户端。
+- TD-14、TD-15 已拆分校徽、标题、桌面和手机插画。首次导出时加载 PDF 组件和完整中文字体。会话统一使用 `user`，缺失版本标记时停止启动。
 - TD-13、TD-16 已由服务端组合筛选课程，页面按原因码识别冲突，通知和错误信息按纯文本显示。
 
 ## 治理批次总览
@@ -137,14 +137,14 @@
 
 ### P3 · 资源与命名收尾项
 
-- [ ] **`TD-14` `attendance.js` 承担周课表 PDF 且资源体积大；CSS 魔数裁切 5.42 MB 整图**
+- [x] **`TD-14` `attendance.js` 承担周课表 PDF 且资源体积大；CSS 魔数裁切 5.42 MB 整图**
   - **类别**：命名 / 资源性能
   - **位置**：`frontend/attendance.js`、`frontend/vendor/attendance.ttf`（9.86 MB）、`frontend/assets/campus.png`（5.42 MB）、`frontend/campus.css:20-38`、`frontend/styles.css:183`
   - **现状**：`AttendancePdf` 与 `attendance.ttf` 实际同时导出周课表；CSS 用 `50% 31.15% / 544%`、`50% 26.8% / 1070%` 和多层 `mask-image` 百分比从单张 5.42 MB PNG 抠校徽与背景。
   - **方案**：重命名为 `pdf-export.js` 与 `noto-sans-sc.ttf`；将校徽、标题、背景拆为独立轻量 WebP/SVG 资源。
   - **批次**：批次 3
 
-- [ ] **`TD-15` 接口与版本历史残留**
+- [x] **`TD-15` 接口与版本历史残留**
   - **类别**：命名残留
   - **位置**：`ApiServlet.java:30,559-566`
   - **现状**：`sessionView` 同时返回 `user` 与 `student` 指向同一对象；`release` 默认值写死 `"v3"` 与当前版本脱节。

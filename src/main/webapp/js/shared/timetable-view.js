@@ -26,6 +26,8 @@ export function renderTimetableGrid(model) {
 }
 
 export async function exportSchedule(title,term,model) {
-  try { await window.AttendancePdf.timetable(title,term,model); }
-  catch (error) { toast(error.message || '课表下载失败，请重试', 'error'); }
+  try {
+    const { downloadTimetable } = await import('./pdf-export.js');
+    await downloadTimetable(title, term, model);
+  } catch (error) { toast(error.message || '课表下载失败，请重试', 'error'); }
 }

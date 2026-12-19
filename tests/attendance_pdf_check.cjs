@@ -2,21 +2,19 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
 
 const frontend = path.join(__dirname, '..', 'src', 'main', 'webapp');
-const generator = fs.readFileSync(path.join(frontend, 'attendance.js'), 'utf8');
 const jspdf = require(path.join(frontend, 'vendor', 'jspdf.umd.min.js'));
 let receivedBlob;
 let downloadedName;
 let fontRequests = 0;
 
-const context = {
+Object.assign(globalThis, {
   window: { jspdf },
   fetch: async (url) => {
-    assert.equal(url, './vendor/attendance.ttf');
+    assert.equal(url, './vendor/noto-sans-sc.ttf');
     fontRequests++;
-    return new Response(fs.readFileSync(path.join(frontend, 'vendor', 'attendance.ttf')));
+    return new Response(fs.readFileSync(path.join(frontend, 'vendor', 'noto-sans-sc.ttf')));
   },
   URL: {
     createObjectURL(blob) { receivedBlob = blob; return 'blob:attendance'; },
@@ -30,15 +28,15 @@ const context = {
     },
   },
   setTimeout() {},
-};
+});
 const timetable = require(path.join(frontend, 'js/shared/timetable.js'));
-vm.runInNewContext(generator, context, { filename: 'attendance.js' });
+const { downloadRoster, downloadTimetable } = require(path.join(frontend, 'js/shared/pdf-export.js'));
 const course = { id: 'C001', name: '数据库原理', teacher: '李老师', day: 2, startPeriod: 3, endPeriod: 4, location: '第一教学楼' };
 
 async function generate(students) {
   receivedBlob = undefined;
   downloadedName = undefined;
-  await context.window.AttendancePdf.download(course, students);
+  await downloadRoster(course, students);
   assert.equal(receivedBlob.type, 'application/pdf');
   assert.ok(downloadedName.startsWith('C001-数据库原理') && downloadedName.endsWith('.pdf'));
   const bytes = Buffer.from(await receivedBlob.arrayBuffer());
@@ -70,7 +68,7 @@ async function checkWeek() {
   const days = Array.from({length:34},(_,i)=>({...c,id:'C'+i,name:'中文课名'.repeat(4)}));
   for (const [model,dense] of [[split,false],[build([]),false],[build([d],days),true]]) {
     receivedBlob=undefined;
-    await context.window.AttendancePdf.timetable('个人课表','2026–2027 学年第一学期',model);
+    await downloadTimetable('个人课表','2026–2027 学年第一学期',model);
     assert.equal(downloadedName,'个人课表.pdf');
     const pdf=Buffer.from(await receivedBlob.arrayBuffer()).toString('latin1');
     assert.ok(pdf.includes('/ToUnicode') && pdf.includes('/FontFile2'));

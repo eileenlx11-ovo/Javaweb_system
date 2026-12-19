@@ -45,7 +45,11 @@ def verify():
         require(archive.testzip() is None, 'WAR 文件损坏')
         files = set(archive.namelist())
         require({'index.html', 'app.js', 'config.js', 'styles.css', 'campus.css',
-                 'assets/campus.png', 'WEB-INF/web.xml', 'WEB-INF/classes/release.txt'} <= files, 'WAR 内容不完整')
+                 'assets/campus.webp', 'assets/title.webp', 'assets/emblem.webp',
+                 'assets/lights.webp', 'assets/grounds.webp', 'js/shared/pdf-export.js',
+                 'vendor/jspdf.umd.min.js', 'vendor/noto-sans-sc.ttf',
+                 'js/navigation.js', 'js/pages/student.js', 'js/pages/teacher.js', 'js/pages/admin.js',
+                 'WEB-INF/web.xml', 'WEB-INF/classes/release.txt'} <= files, 'WAR 内容不完整')
         release = archive.read('WEB-INF/classes/release.txt').decode().strip()
         require(re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9.-]+', release), '版本编号无效')
         require(archive.read('release.txt').decode().strip() == release, '前后端版本不一致')

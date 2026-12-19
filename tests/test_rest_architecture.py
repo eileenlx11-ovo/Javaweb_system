@@ -62,6 +62,21 @@ class ArchitectureTest(unittest.TestCase):
         self.assertNotRegex(js, r'inPlan|toggle-plan|data-wl-plan|window\.Timetable|location\.port')
 
 
+    def test_login_assets_and_pdf_are_separate(self):
+        web = ROOT / 'src/main/webapp'
+        index = (web / 'index.html').read_text(encoding='utf-8')
+        self.assertNotIn('jspdf', index)
+        self.assertNotIn('attendance.js', index)
+        self.assertFalse((web / 'assets/campus.png').exists())
+        self.assertTrue((web / 'js/shared/pdf-export.js').is_file())
+        self.assertTrue((web / 'vendor/noto-sans-sc.ttf').is_file())
+        css = '\n'.join(p.read_text(encoding='utf-8') for p in web.glob('*.css'))
+        for url in re.findall(r'url\("([^"]+)"\)', css):
+            self.assertTrue((web / url).is_file(), url)
+        self.assertNotIn('campus.png', css)
+        for name in ('campus', 'emblem', 'title'):
+            self.assertIn(f'assets/{name}.webp', css)
+
     def test_powershell_scripts_support_windows_legacy_encoding(self):
         for path in (ROOT / 'scripts').glob('*.ps1'):
             self.assertTrue(path.read_bytes().startswith(b'\xef\xbb\xbf'), str(path) + ' 请保存为 UTF-8 BOM')

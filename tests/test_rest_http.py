@@ -62,6 +62,14 @@ class RestTest(unittest.TestCase):
     def add(self, course, client=None):
         return (client or self.c).call('POST', '/enrollments', {'courseId':course})
 
+    def test_session_has_one_identity_for_all_roles(self):
+        for username in ('admin', 'teacher01', 'student01'):
+            client = Client()
+            session, _ = client.login(username, remember=True)
+            for identity in (session, client.call('GET', '/session')[1]):
+                self.assertEqual(set(identity), {'user','csrfToken','expiresAt'})
+                self.assertEqual(identity['user']['username'], username)
+
     def test_json_catalog_and_search(self):
         status, data, h = self.c.call('GET', '/courses')
         self.assertEqual(status, 200)
@@ -170,6 +178,7 @@ class RestTest(unittest.TestCase):
         status,data,h=client.call('POST','/session',{'source':'cookie'})
         self.assertEqual(status,201)
         self.assertEqual(data['user']['id'],'S001')
+        self.assertEqual(set(data), {'user','csrfToken','expiresAt'})
 
     def test_method_resource_status_and_json_errors(self):
         for method,path,body,expected in [('POST','/courses',{},405),('PUT','/session',{},405),('GET','/login',None,404),('GET','/courses/xxx',None,404),('POST','/enrollments',{},400),('POST','/enrollments',{'courseId':'xxx'},404)]:

@@ -11,4 +11,4 @@
 
 [浏览器端依赖](src/main/webapp/vendor/) 保留本地 jsPDF 4.2.1（[MIT](src/main/webapp/vendor/jsPDF-LICENSE.txt)）和 Noto Sans SC 2.04 静态字体（[SIL Open Font License 1.1](src/main/webapp/vendor/Noto-OFL.txt)），供点名册和周课表 PDF 导出使用。
 
-登录页的校园插画 `src/main/webapp/assets/campus.png` 来自本项目提供的登录页原图，用于本地教学演示。
+[登录页插画、标题和校徽](src/main/webapp/assets/) 取自项目提供的登录页原画，按桌面与手机布局导出为 WebP，用于本地教学演示。

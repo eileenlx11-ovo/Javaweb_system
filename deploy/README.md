@@ -1,6 +1,6 @@
 # 部署单个 WAR
 
-常规部署遵循 [根目录说明](../README.md)。使用 JDK 17+、Maven 3.9+，标准产物为 `target/student-registration.war`。应用由 Tomcat 10.1 托管，连接独立的 MySQL 8.0 服务。前端和 API 使用同一上下文 `/student-registration/`。构建原样打包 `assets/campus.png`，首页预加载和两个样式表都引用这个文件。
+常规部署遵循 [根目录说明](../README.md)。使用 JDK 17+、Maven 3.9+，标准产物为 `target/student-registration.war`。应用由 Tomcat 10.1 托管，连接独立的 MySQL 8.0 服务。前端和 API 使用同一上下文 `/student-registration/`。构建原样打包页面模块和 WebP 插画，首页预加载校名，首次导出时再加载 PDF 组件和字体。
 
 ## 上线准备
 

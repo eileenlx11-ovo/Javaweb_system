@@ -10,7 +10,7 @@
 - 每笔读写使用单独的 JDBC 连接，隔离级别为 `READ_COMMITTED`。服务层通过 `Transactions` 划定范围，DAO 在当前线程取连接。提交、回滚、移除线程绑定和关闭连接由 TransactionManager 处理。数据访问异常转成 HTTP 503。
 - 选退换、候补、调剂、审批先按班号排序锁相关教学班，再按学工号排序锁学生。释放名额前还纳入候补和提醒接收人，改课纳入受影响的原班学生。获取锁后重新核对版本、资格和容量。候补优先级独立按 `created_at, id` 决定。读课表时在读取 revision 时持学生共享锁，防止课表与 ETag 不属于同一次提交。
 - 校验学分上限的事务共享读取学期行，允许并行，改学期时先更新再核对上限，失败回滚。普通收藏、通知、账号启停不锁学期。账号名尚无对应行时用按标识排序的 MySQL 命名锁防止跨字段重名。排课资源调整与错峰批次各自使用独立的维护锁。命名锁随事务专用的物理连接关闭而释放。
-- 正式选课和预选共享同课互斥规则。数据库用 `favorites.in_draft` 表示预选，JSON 继续使用 `inPlan`。培养方案和学分进度使用 `study_plans`、`study_module_rules` 与强类型视图。
+- 正式选课和预选共享同课互斥规则。数据库用 `favorites.in_draft` 表示预选，JSON 使用 `inDraft`。培养方案和学分进度使用 `study_plans`、`study_module_rules` 与强类型视图。
 
 ---
 
@@ -209,7 +209,8 @@ flowchart LR
 │   │   ├── resources/release.txt        # 版本标记
 │   │   └── webapp/                   # View 层（同 WAR 部署）
 │   │       ├── index.html
-│   │       ├── config.js、app.js、timetable.js、attendance.js
+│   │       ├── config.js、app.js
+│   │       ├── js/                   # navigation.js、pages/、shared/
 │   │       ├── styles.css、campus.css、vendor/
 │   │       ├── assets/
 │   │       └── WEB-INF/web.xml

@@ -114,8 +114,10 @@ async function openTeacherRosterModal(courseId) {
       $('#btn-print-signin', body).addEventListener('click', async event => {
         const button = event.currentTarget;
         button.disabled = true;
-        try { await window.AttendancePdf.download(data.course, students); }
-        catch (error) { toast(error.message || '点名册下载失败，请重试', 'error'); }
+        try {
+          const { downloadRoster } = await import('../shared/pdf-export.js');
+          await downloadRoster(data.course, students);
+        } catch (error) { toast(error.message || '点名册下载失败，请重试', 'error'); }
         finally { button.disabled = false; }
       });
     }

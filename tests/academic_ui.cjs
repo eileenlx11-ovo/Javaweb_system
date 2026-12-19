@@ -32,6 +32,10 @@ async function main() {
     const portal = await browser.newPage({viewport:{width:375,height:812}});
     await portal.goto(base);
     assert.equal(portal.url(),base);
+    const loads = await portal.evaluate(() => performance.getEntriesByType('resource').map(r => r.name));
+    assert(!loads.some(url => /jspdf|\.ttf$|pdf-export/.test(url)), '登录页面不要加载 PDF 组件或字体');
+    assert(loads.some(url => url.endsWith('/assets/title.webp')));
+    assert(loads.some(url => url.endsWith('/assets/emblem.webp')));
     assert.equal(await portal.title(),'清北大学 · 本科选课平台');
     await portal.locator('.portal-batch-item').first().waitFor();
     assert.equal(await portal.locator('.portal-batch-item').count(),4);

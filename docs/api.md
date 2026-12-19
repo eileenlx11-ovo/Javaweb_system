@@ -30,7 +30,7 @@
 | GET、PUT | /admin/term | 查询、更新学期规则 |
 | POST | /admin/user-imports、/admin/course-imports | 批量导入，响应给出成功、跳过数量及行级原因 |
 
-GET 接口也接受 HEAD。浏览器会话使用 `STUDENT_SESSION`，保持登录使用 `REMEMBER_STUDENT`。登录响应同时保留 `user` 与 `student` 字段。门户和会话响应通过 `X-Password-Min-Length` 告知页面本次部署的密码最低位数。
+GET 接口也接受 HEAD。浏览器会话使用 `STUDENT_SESSION`，保持登录使用 `REMEMBER_STUDENT`。所有角色的登录、恢复登录和会话查询统一返回 `user`、`csrfToken`、`expiresAt`。门户和会话响应通过 `X-Password-Min-Length` 告知页面本次部署的密码最低位数。
 
 查询成功返回 200，新选课或新会话返回 201，退课或退出成功返回 204。400 表示参数有误，401 表示需要登录，403 表示无权操作，404 表示资源不存在，409 表示未到批次、已满、冲突或已审批。缺少版本标记返回 428，版本过期返回 412。数据库连接或查询失败返回 `503 database_unavailable`，其他内部错误返回 `500 server_error`。所有错误共用 `error.status`、`error.code`、`error.message` 三个字段。前端从 `error.message` 读取业务原因。
 

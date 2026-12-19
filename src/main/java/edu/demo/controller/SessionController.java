@@ -72,10 +72,10 @@ record SessionController(AuthService authService, CatalogService catalog, Notifi
         }
     }
 
-    private record SessionView(User user, User student, String csrfToken, long expiresAt) {}
+    private record SessionView(User user, String csrfToken, long expiresAt) {}
 
     private SessionView sessionView(Identity identity) {
-        return new SessionView(identity.user(), identity.user(), identity.csrfToken(), identity.expiresAt());
+        return new SessionView(identity.user(), identity.csrfToken(), identity.expiresAt());
     }
 
     private void login(HttpServletRequest req, HttpServletResponse res, String session, String remembered)

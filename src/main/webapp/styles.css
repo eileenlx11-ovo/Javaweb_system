@@ -180,7 +180,7 @@ html, body {
 /* 登录后的平台标志 */
 .brand-emblem {
   width:36px; height:36px; border-radius:9px;
-  background:#fdf8eb url("./assets/campus.png") 50% 26.8% / 1070% auto no-repeat;
+  background:#fdf8eb url("./assets/emblem.webp") center / contain no-repeat;
   flex-shrink:0;
 }
 
