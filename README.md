@@ -49,7 +49,7 @@ Windows 也可在完成第 2 步后用 `scripts/start-webapp.ps1` 构建并启�
 
 ## 四层分工
 
-- [View](src/main/webapp/) 使用原生 HTML、CSS、JavaScript 和 fetch。课堂点名册、课表 PDF 使用随包的浏览器资源。
+- [View](src/main/webapp/) 使用原生 HTML、CSS、JavaScript 模块和 fetch。课堂点名册、课表 PDF 使用随包的浏览器资源。
 - [Controller](src/main/java/edu/demo/controller/) 负责 Servlet、Filter、Listener、路由、Cookie、CSRF、ETag 和 JSON。只有 AppContext 负责装配服务与 DAO。
 - [Service](src/main/java/edu/demo/service/) 负责身份、课程目录、选课、教师、教务和通知六个领域，决定事务边界并执行选课与学分规则。
 - [DAO](src/main/java/edu/demo/dao/) 独占 JDBC、MySQL 配置、参数化查询和事务连接。[Model](src/main/java/edu/demo/model/) 提供领域记录与响应视图，登录凭据不进入响应。
@@ -65,7 +65,7 @@ node --check src/main/webapp/app.js
 node tests/attendance_pdf_check.cjs
 ```
 
-JUnit 5 测试无需运行 MySQL 或 Tomcat。首次使用 Maven 需要下载依赖。Python 检查目录、同源地址和静态资源，Node 检查前端及 PDF。
+JUnit 5 测试无需运行 MySQL 或 Tomcat。首次使用 Maven 需要下载依赖。Python 检查目录、同源地址和静态资源，Node 22.12+ 检查前端及 PDF。
 
 **完整 HTTP 回归会改动测试数据。** 另建一个空的 MySQL 测试库，按上述顺序导入三份 SQL。在新的终端设置专属 `COURSE_DB_URL`、用户和密码。下列流程用独立端口和日志目录，先核对原始批次，再按测试当天的时间开放 2024 级。
 

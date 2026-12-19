@@ -239,9 +239,9 @@ public final class EnrollmentService {
         userDao.incrementRevision(studentId);
     }
 
-    public record FavoriteChange(boolean created, boolean inPlan, boolean watchSeat) {}
+    public record FavoriteChange(boolean created, boolean inDraft, boolean watchSeat) {}
 
-    public FavoriteChange upsertFavorite(String studentId, String courseId, Boolean plan, Boolean watch,
+    public FavoriteChange upsertFavorite(String studentId, String courseId, Boolean draft, Boolean watch,
                                          String previousCourseId) {
         return db.write(() -> {
             // 与选课、调课、候补递补使用同一事务顺序，两个窗口不能同时抢占同一门课的预选位置。
@@ -249,12 +249,12 @@ public final class EnrollmentService {
             userDao.getRevision(studentId, true);
             if (target == null) throw new ApiException(404, "course_missing", "课程不存在。");
             FavoriteRecord old = favoriteDao.findMapByStudentId(studentId).get(courseId);
-            boolean inPlan = plan != null ? plan : old != null && old.inPlan();
+            boolean inDraft = draft != null ? draft : old != null && old.inDraft();
             boolean watchSeat = watch != null ? watch : old != null && old.watchSeat();
-            if (!previousCourseId.isEmpty() && !Boolean.TRUE.equals(plan))
+            if (!previousCourseId.isEmpty() && !Boolean.TRUE.equals(draft))
                 throw new ApiException(400, "invalid_draft", "换班时请明确选择新教学班。");
 
-            if (inPlan) {
+            if (inDraft) {
                 // 预选只限制同课重复。不同课即使时间相同，也可放入课表比较。
                 for (Enrollment enrolled : enrollmentDao.findByStudentId(studentId)) {
                     if (target.sameSubject(enrolled.course()))
@@ -264,13 +264,13 @@ public final class EnrollmentService {
                         .filter(item -> target.sameSubject(item) && !item.id().equals(courseId))
                         .findFirst().orElse(null);
                 if (peer != null && previousCourseId.isEmpty())
-                    throw new ApiException(409, "subject_planned", "已预选 " + peer.id() + "，同一门课只能预选一个班。请确认是否换班。");
+                    throw new ApiException(409, "subject_draft", "已预选 " + peer.id() + "，同一门课只能预选一个班。请确认是否换班。");
                 if (!previousCourseId.isEmpty() && (peer == null || !previousCourseId.equals(peer.id())))
                     throw new ApiException(409, "draft_changed", "原预选班已改变，请核对最新课表后再换班。");
                 if (peer != null) favoriteDao.removeDraft(studentId, peer.id());
             }
-            favoriteDao.upsert(studentId, courseId, inPlan, watchSeat, System.currentTimeMillis());
-            return new FavoriteChange(old == null, inPlan, watchSeat);
+            favoriteDao.upsert(studentId, courseId, inDraft, watchSeat, System.currentTimeMillis());
+            return new FavoriteChange(old == null, inDraft, watchSeat);
         });
     }
 

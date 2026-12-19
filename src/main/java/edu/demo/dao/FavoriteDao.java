@@ -17,7 +17,7 @@ public interface FavoriteDao {
 
     List<String> findWatchersByCourseId(String courseId);
 
-    void upsert(String studentId, String courseId, boolean inPlan, boolean watchSeat, long createdAt);
+    void upsert(String studentId, String courseId, boolean inDraft, boolean watchSeat, long createdAt);
 
     int delete(String studentId, String courseId);
 }

@@ -46,10 +46,10 @@ class ArchitectureTest(unittest.TestCase):
         release = (ROOT / 'src/main/resources/release.txt').read_text(encoding='utf-8').strip()
         self.assertTrue(release)
         self.assertEqual((web / 'release.txt').read_text(encoding='utf-8').strip(), release)
-        for filename in ('config.js', 'app.js'):
-            js = (web / filename).read_text(encoding='utf-8')
-            self.assertIn("'./api'", js)
-            self.assertNotIn('location.port', js)
+        self.assertIn("'./api'", (web / 'config.js').read_text(encoding='utf-8'))
+        self.assertIn('type="module" src="./app.js"', (web / 'index.html').read_text(encoding='utf-8'))
+        for role in ['student', 'teacher', 'admin']:
+            self.assertTrue((web / 'js/pages' / (role + '.js')).is_file(), role)
         for path in re.findall(r'(?:href|src)="\./([^"]+)"', (web / 'index.html').read_text(encoding='utf-8')):
             self.assertTrue((web / path).is_file(), path)
 
@@ -59,6 +59,8 @@ class ArchitectureTest(unittest.TestCase):
         self.assertIn('reasonCode', js)
         self.assertNotRegex(js, r'\.(reason|message)\.(includes|startsWith|endsWith|match)\(')
         self.assertNotIn('catalog.items.filter(', js)
+        self.assertNotRegex(js, r'inPlan|toggle-plan|data-wl-plan|window\.Timetable|location\.port')
+
 
     def test_powershell_scripts_support_windows_legacy_encoding(self):
         for path in (ROOT / 'scripts').glob('*.ps1'):

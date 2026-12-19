@@ -70,15 +70,15 @@ record StudentController(CatalogService catalog, EnrollmentService enrollment) {
             }
             case FAVORITES -> {
                 JsonObject p = body(req);
-                keys(p, "courseId", "inPlan", "watchSeat", "previousCourseId");
+                keys(p, "courseId", "inDraft", "watchSeat", "previousCourseId");
                 String cid = string(p, "courseId", 20);
                 EnrollmentService.FavoriteChange change = enrollment.upsertFavorite(user.id(), cid,
-                        p.has("inPlan") ? optBool(p, "inPlan", false) : null,
+                        p.has("inDraft") ? optBool(p, "inDraft", false) : null,
                         p.has("watchSeat") ? optBool(p, "watchSeat", false) : null,
                         optString(p, "previousCourseId", 20));
                 audit.detail = "更新课程收藏/提醒：" + cid;
                 send(res, change.created() ? 201 : 200, Map.of("courseId", cid, "favorited", true,
-                        "inPlan", change.inPlan(), "watchSeat", change.watchSeat()), false);
+                        "inDraft", change.inDraft(), "watchSeat", change.watchSeat()), false);
             }
             case FAVORITES_ITEM -> {
                 String cid = match.id();

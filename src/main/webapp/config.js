@@ -1,1 +1,1 @@
-window.APP_CONFIG = Object.freeze({ apiBase: './api' });
+export const API_BASE = './api';

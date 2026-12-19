@@ -8,7 +8,7 @@
 
 下方位置与现状均指重构前的基线。已迁移至 Maven 单 WAR、Jakarta Servlet 6 和外部 MySQL 8，部署沿用同一份 PNG，不再转换图片。重构代码位于 `src/main`，验证入口见 [测试说明](../README.md#测试)。并发锁范围见 [当前请求与事务边界](architecture.md#当前请求与事务边界)。
 
-- TD-04 已将库列改为 `in_draft`，外部 `inPlan` 字段和页面调用按兼容约束保留。
+- TD-03、TD-04 已按角色拆分原生页面模块，按浏览器历史恢复视图。预选在数据库中使用 `in_draft`，接口与页面统一使用 `inDraft`。
 - TD-07 的统一路由、控制器拆分及路径归属检查已落地。写事务仍在加锁后重查教师归属，避免检查与更新之间的变更。
 - TD-15 已移除版本回退，保留 `student` 响应别名以兼容既有客户端。
 - TD-13、TD-16 已由服务端组合筛选课程，页面按原因码识别冲突，通知和错误信息按纯文本显示。
@@ -45,14 +45,14 @@
   - **方案**：拆分为 `CatalogService`、`EnrollmentService`、`TeacherService`、`AdminService`、`NotificationService`，清理重复查询与死分支。
   - **批次**：批次 2
 
-- [ ] **`TD-03` `frontend/app.js` 为 2,379 行单文件巨石**
+- [x] **`TD-03` `frontend/app.js` 为 2,379 行单文件巨石**
   - **类别**：职责混乱
   - **位置**：`frontend/app.js`（2,379 行）
   - **现状**：三角色全部视图、全局状态、API 客户端、弹窗/抽屉焦点与 `inert` 管理、手写浏览器历史栈（`visits`/`pageIndex`/`visitId`/`pageRevision`）、CSV 解析全塞在一个 IIFE 内，切页反复覆写 `main.onclick` 并整块 `innerHTML` 重绘。
   - **方案**：不引入第三方框架，改为浏览器原生 ES Modules（`<script type="module">`），拆分为 `js/shared/`（`api.js`、`ui.js`、`timetable.js`、`pdf-export.js`、`csv.js`）与 `js/pages/`（`student.js`、`teacher.js`、`admin.js`），以 URL hash 路由替代手写状态快照栈。
   - **批次**：批次 3
 
-- [ ] **`TD-04` 领域词 `plan` 一词两义（培养方案 vs 预选草稿）**
+- [x] **`TD-04` 领域词 `plan` 一词两义（培养方案 vs 预选草稿）**
   - **类别**：命名混乱
   - **位置**：`backend/src/main/resources/db/schema.sql:58-100`、`JdbcFavoriteDao.java:38-48`、`frontend/app.js:991-1025`
   - **现状**：`study_plans`、`StudyPlanDao`、`/api/study-plan`、`planType` 指**培养方案**；`favorites.in_plan`、`removeFromPlan`、`planButton`、`toggle-plan` 指**预选草稿**，且同链路又混用 `findDrafts`、`saveDraft`、`draftCourses`。

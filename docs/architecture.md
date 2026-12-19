@@ -133,9 +133,9 @@ erDiagram
 
 ---
 
-## 5. 四层架构与前端后续规划
+## 5. 四层架构与页面模块
 
-图中的 ES Modules 目录为后续规划。当前保留原生 app.js、timetable.js、attendance.js 和 CSS 的原始文件布局，前端拆分不在本次升级范围内。
+页面通过原生 ES Modules 加载。入口负责会话和事件绑定，各角色模块声明自己的栏目。网址片段表示当前栏目，浏览器历史只记录视图选项，返回时重新拉取业务数据。预选统一为 `inDraft`，培养方案使用 `plan`。
 
 ```mermaid
 flowchart LR

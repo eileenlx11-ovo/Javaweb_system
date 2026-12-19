@@ -57,11 +57,11 @@ public final class JdbcFavoriteDao extends JdbcDao implements FavoriteDao {
     }
 
     @Override
-    public void upsert(String studentId, String courseId, boolean inPlan, boolean watchSeat, long createdAt) {
+    public void upsert(String studentId, String courseId, boolean inDraft, boolean watchSeat, long createdAt) {
         exec(
                 "INSERT INTO favorites(student_id, course_id, in_draft, watch_seat, created_at) VALUES(?,?,?,?,?)"
                         + " ON DUPLICATE KEY UPDATE in_draft=?, watch_seat=?",
-                studentId, courseId, inPlan, watchSeat, createdAt, inPlan, watchSeat);
+                studentId, courseId, inDraft, watchSeat, createdAt, inDraft, watchSeat);
     }
 
     @Override

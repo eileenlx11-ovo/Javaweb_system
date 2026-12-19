@@ -7,24 +7,24 @@ module.exports = async function weeklyUI(page) {
     await find(`[data-tab="${name}"]`).click();
     await find(ready).first().waitFor();
   };
-  const button = (id,act='toggle-plan') => find(`[data-id="${id}"][data-act="${act}"]`);
-  const action = async (id,act='toggle-plan') => {
+  const button = (id,act='toggle-draft') => find(`[data-id="${id}"][data-act="${act}"]`);
+  const action = async (id,act='toggle-draft') => {
     const btn=button(id,act);
     await btn.waitFor({state:'attached'});
     if (!(await btn.isVisible())) await btn.locator('xpath=ancestor::*[contains(@class,"course-group-box")]').locator('[data-toggle-group]').click();
     await btn.click();
   };
-  const plan = async (id,enabled=true) => {
+  const draft = async (id,enabled=true) => {
     const btn=button(id);
-    if ((await btn.getAttribute('data-inplan')==='true')===enabled) return;
+    if ((await btn.getAttribute('data-indraft')==='true')===enabled) return;
     await action(id);
-    await find(`[data-act="toggle-plan"][data-id="${id}"][data-inplan="${enabled}"]`).waitFor();
+    await find(`[data-act="toggle-draft"][data-id="${id}"][data-indraft="${enabled}"]`).waitFor();
   };
   await tab('stu-catalog','#stu-q');
   await find('#stu-reset-btn').click();
   await button('C001').waitFor();
-  await plan('C009',false);
-  await plan('C001');
+  await draft('C009',false);
+  await draft('C001');
   if (await button('C001','toggle-watch').getAttribute('data-watch')!=='true') {
     await action('C001','toggle-watch');
     await find('[data-act="toggle-watch"][data-id="C001"][data-watch="true"]').waitFor();
@@ -35,7 +35,7 @@ module.exports = async function weeklyUI(page) {
   assert.match(await find('#action-message').innerText(),/C001[^]*C009/);
   await page.keyboard.press('Escape');
   await find('#action-dialog').waitFor({state:'hidden'});
-  assert.equal(await button('C001').getAttribute('data-inplan'),'true');
+  assert.equal(await button('C001').getAttribute('data-indraft'),'true');
   // 即使另一教学班被筛选掉，也不能悄悄把原班替换掉。
   await find('#stu-q').fill('C009');
   await find('#stu-q').press('Enter');
@@ -44,20 +44,20 @@ module.exports = async function weeklyUI(page) {
   assert.match(await find('.course-group-head').first().innerText(),/已预选 C001/);
   await action('C009');
   await find('#review-submit').click();
-  await find('[data-act="toggle-plan"][data-id="C009"][data-inplan="true"]').waitFor();
+  await find('[data-act="toggle-draft"][data-id="C009"][data-indraft="true"]').waitFor();
   await find('#page-back').click();
   await button('C001').waitFor();
   assert.equal(await find('#stu-q').inputValue(),'');
-  assert.equal(await button('C001').getAttribute('data-inplan'),'false');
+  assert.equal(await button('C001').getAttribute('data-indraft'),'false');
   assert.equal(await button('C001','toggle-watch').getAttribute('data-watch'),'true');
-  await tab('stu-wishlist','[data-wl-plan="C001"]');
-  await find('[data-wl-plan="C001"]').click();
+  await tab('stu-wishlist','[data-wl-draft="C001"]');
+  await find('[data-wl-draft="C001"]').click();
   await find('#review-submit').click();
-  await find('[data-wl-plan="C001"][data-inplan="true"]').waitFor();
-  assert.equal(await find('[data-wl-plan="C009"]').getAttribute('data-inplan'),'false');
+  await find('[data-wl-draft="C001"][data-indraft="true"]').waitFor();
+  assert.equal(await find('[data-wl-draft="C009"]').getAttribute('data-indraft'),'false');
   await tab('stu-catalog','#stu-q');
   await find('[data-view-mode="cards"]').click();
-  for (const id of ['C017','C018','C021','C019','C002','C007','C003','C020','C004','C005']) await plan(id);
+  for (const id of ['C017','C018','C021','C019','C002','C007','C003','C020','C004','C005']) await draft(id);
   assert.ok(await find('#toast-container .toast').count()<=1);
   assert.match(await button('C017').locator('xpath=ancestor::article').innerText(),/Java Web应用开发/);
   await find('#stu-state').selectOption('draft');

@@ -31,7 +31,7 @@ const context = {
   },
   setTimeout() {},
 };
-vm.runInNewContext(fs.readFileSync(path.join(frontend,'timetable.js'),'utf8'), context, {filename:'timetable.js'});
+const timetable = require(path.join(frontend, 'js/shared/timetable.js'));
 vm.runInNewContext(generator, context, { filename: 'attendance.js' });
 const course = { id: 'C001', name: '数据库原理', teacher: '李老师', day: 2, startPeriod: 3, endPeriod: 4, location: '第一教学楼' };
 
@@ -50,7 +50,7 @@ async function generate(students) {
 }
 
 async function checkWeek() {
-  const {build,sameSubject,slot} = context.window.Timetable;
+  const {build,sameSubject,slot} = timetable;
   const make = (id,day,startPeriod,endPeriod) => ({...course,id,day,startPeriod,endPeriod});
   assert.ok(sameSubject({...course,courseGroup:'CS'}, {...course,id:'C009',courseGroup:'CS'}));
   assert.equal(sameSubject(course,{...course,id:'C009'}),false);

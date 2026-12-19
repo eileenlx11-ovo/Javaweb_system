@@ -37,8 +37,8 @@
   --row-unselected-border: #cfdbe8;
   --row-selected: #ebf5f0;
   --row-selected-border: #9fd1b8;
-  --row-planned: #fbf5e7;
-  --row-planned-border: #e7ce93;
+  --row-draft: #fbf5e7;
+  --row-draft-border: #e7ce93;
 
   --radius-sm: 8px;
   --radius: 12px;
@@ -119,8 +119,8 @@
   --row-unselected-border: #2c3e58;
   --row-selected: #172b25;
   --row-selected-border: #2d6a54;
-  --row-planned: #2b2518;
-  --row-planned-border: #6e5624;
+  --row-draft: #2b2518;
+  --row-draft-border: #6e5624;
 }
 
 * { box-sizing: border-box; }
@@ -486,7 +486,7 @@ html, body {
 }
 .swatch-unselected { background: var(--row-unselected); border-color: var(--row-unselected-border); }
 .swatch-selected { background: var(--row-selected); border-color: var(--row-selected-border); }
-.swatch-planned { background: var(--row-planned); border-color: var(--row-planned-border); }
+.swatch-draft { background: var(--row-draft); border-color: var(--row-draft-border); }
 
 /* ===== 课程组手风琴（平行教学班比对） ===== */
 .accordion-list { display: flex; flex-direction: column; gap: 10px; }
@@ -517,8 +517,8 @@ html, body {
   background: var(--row-selected);
   border-left-color: var(--success);
 }
-.course-group-box.state-planned .course-group-head {
-  background: var(--row-planned);
+.course-group-box.state-draft .course-group-head {
+  background: var(--row-draft);
   border-left-color: var(--gold);
 }
 
@@ -705,7 +705,7 @@ html, body {
   box-shadow: var(--shadow-sm);
 }
 .course-card.is-selected { border-left: 4px solid var(--success); }
-.course-card.is-planned { border-left: 4px solid var(--gold); }
+.course-card.is-draft { border-left: 4px solid var(--gold); }
 .course-card.is-completed { opacity: 0.78; }
 .course-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .course-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 5px; }

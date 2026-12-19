@@ -8,7 +8,7 @@ public record CourseView(
         int credits, int capacity, int minStudents, int enrolledCount, int remainingSeats,
         int waitlistCount, String category, int day, int startPeriod, int endPeriod,
         String location, String description, String gradingPolicy, String textbook, String contactInfo,
-        boolean selected, boolean favorited, boolean inPlan, boolean watchSeat, boolean waitlisted,
+        boolean selected, boolean favorited, boolean inDraft, boolean watchSeat, boolean waitlisted,
         String planType, boolean completed, boolean full, boolean available, String reason, SelectionDecision.Code reasonCode,
         Boolean canWait, Boolean underMinimum, List<CourseAnnouncement> announcements) {
 
@@ -27,7 +27,7 @@ public record CourseView(
                 c.credits(), c.capacity(), c.minStudents(), enrolled, Math.max(0, c.capacity() - enrolled),
                 waiting, c.category(), c.day(), c.startPeriod(), c.endPeriod(), c.location(),
                 c.description(), c.gradingPolicy(), c.textbook(), c.contactInfo(),
-                state != null && state.selected(), fav != null, fav != null && fav.inPlan(),
+                state != null && state.selected(), fav != null, fav != null && fav.inDraft(),
                 fav != null && fav.watchSeat(), state != null && state.waitlisted(),
                 state == null ? "" : state.planType(), state != null && state.completed(),
                 enrolled >= c.capacity(), decision.allowed(), decision.message(),

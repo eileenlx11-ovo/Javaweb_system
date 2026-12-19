@@ -167,6 +167,7 @@ async function main() {
     await student.locator('#modal-backdrop').waitFor({state:'hidden'});
     await student.locator('[data-tab="stu-plan"]').click();
     await student.locator('.plan-module').first().waitFor();
+    assert.equal(new URL(student.url()).hash, '#stu-plan');
     assert.equal(await student.locator('.plan-module').count(),4);
     assert.match(await student.locator('.plan-counts').innerText(),/已通过.*在读.*未修.*未通过/s);
     await student.locator('.plan-module').first().locator('summary').click();
@@ -189,6 +190,7 @@ async function main() {
     await student.locator('.plan-module[open] [data-find-course="GEN-ENG3"]').waitFor();
     await student.goBack();
     await student.waitForFunction(()=>document.querySelector('[data-qst="recommended"].active'));
+    assert.equal(new URL(student.url()).hash, '#stu-catalog');
     await student.goForward();
     await student.locator('.plan-module[open] [data-find-course="GEN-ENG3"]').waitFor();
     console.log('PASS back button, browser back and forward: expanded plan and previous filters restored');
@@ -207,11 +209,14 @@ async function main() {
     await student.locator('[data-view-mode="cards"]').click();
     await student.setViewportSize({width:375,height:812});
     await assertFits(student,'手机选课大厅');
-    await student.locator('[data-act="toggle-plan"][data-inplan="false"]').first().click();
-    await student.locator('[data-act="toggle-plan"][data-inplan="true"]').first().waitFor();
+    await student.locator('[data-act="toggle-draft"][data-indraft="false"]').first().click();
+    await student.locator('[data-act="toggle-draft"][data-indraft="true"]').first().waitFor();
     await tab(student,'stu-schedule','#btn-print-timetable');
     await student.locator('#toggle-draft-overlay').check();
     await student.locator('.slot-draft,.slot-conflict').first().waitFor();
+    await student.reload();
+    await student.locator('#btn-print-timetable').waitFor();
+    assert.equal(new URL(student.url()).hash, '#stu-schedule');
     await student.locator('#btn-logout').click();
     await student.locator('#login-view:not(.hidden)').waitFor();
     console.log('PASS student: 4 tabs, semester recommendations, 4 curriculum modules, draft, PDF, mobile and dark theme, logout');
@@ -222,7 +227,7 @@ async function main() {
     await active.locator('#stu-q').waitFor();
     if (await active.locator('#modal-backdrop').isVisible()) await active.locator('#modal-close').click();
     // 持久化检查已为 S001 保留 C001。用列表直接换班，取消不会改变原记录。
-    assert.equal(await active.locator('[data-act="toggle-plan"][data-id="C009"]').count(),0);
+    assert.equal(await active.locator('[data-act="toggle-draft"][data-id="C009"]').count(),0);
     const switchClass = id=>active.locator(`[data-act="switch-class"][data-id="${id}"]`);
     await switchClass('C009').click();
     await active.locator('#action-cancel').click();
@@ -237,9 +242,9 @@ async function main() {
       assert.equal(await switchClass(old).getAttribute('data-eid'),eid);
     }
     await active.locator('[data-view-mode="cards"]').click();
-    const conflicting=active.locator('[data-act="toggle-plan"][data-id="C017"]');
-    if (await conflicting.getAttribute('data-inplan')!=='true') await conflicting.click();
-    await active.locator('[data-act="toggle-plan"][data-id="C017"][data-inplan="true"]').waitFor();
+    const conflicting=active.locator('[data-act="toggle-draft"][data-id="C017"]');
+    if (await conflicting.getAttribute('data-indraft')!=='true') await conflicting.click();
+    await active.locator('[data-act="toggle-draft"][data-id="C017"][data-indraft="true"]').waitFor();
     assert.equal(await active.locator('[data-act="enroll"][data-id="C017"]').count(),0);
     await tab(active,'stu-schedule','.schedule-conflicts');
     assert.match(await active.locator('[data-class-id="C001"]').innerText(),/冲突 · 已选/);

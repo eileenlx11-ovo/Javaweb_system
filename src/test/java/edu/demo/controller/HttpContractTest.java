@@ -16,7 +16,7 @@ class HttpContractTest {
         var common = Set.of("id","name","courseGroup","teacherId","teacher","credits","capacity",
                 "minStudents","enrolledCount","remainingSeats","waitlistCount","category","day",
                 "startPeriod","endPeriod","location","description","gradingPolicy","textbook","contactInfo",
-                "selected","favorited","inPlan","watchSeat","waitlisted","planType","completed","full",
+                "selected","favorited","inDraft","watchSeat","waitlisted","planType","completed","full",
                 "available","reason");
         assertEquals(common, json(CourseView.summary(course, 3, 0)).keySet());
         var favorite = new FavoriteRecord("S","C001",true,false,0);
@@ -24,7 +24,7 @@ class HttpContractTest {
         var student = json(CourseView.of(course,10,2,state,null,null));
         assertTrue(student.get("canWait").getAsBoolean());
         assertEquals(0, student.get("remainingSeats").getAsInt());
-        assertTrue(student.get("inPlan").getAsBoolean());
+        assertTrue(student.get("inDraft").getAsBoolean());
         assertFalse(student.get("available").getAsBoolean());
         student.remove("canWait");
         assertEquals("COURSE_FULL", student.remove("reasonCode").getAsString());

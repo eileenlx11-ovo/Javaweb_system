@@ -23,7 +23,7 @@ class RolesTest(unittest.TestCase):
     def test_teacher_notice_waitlist_and_approval(self):
         self.assertEqual(self.admin.call('POST','/admin/enrollments',{'studentId':'S003','courseId':self.cid})[0],201)
         self.assertEqual(self.student.call('POST','/waitlist',{'courseId':self.cid})[0],201)
-        self.assertEqual(self.student.call('POST','/favorites',{'courseId':self.cid,'inPlan':True,'watchSeat':True})[0],201)
+        self.assertEqual(self.student.call('POST','/favorites',{'courseId':self.cid,'inDraft':True,'watchSeat':True})[0],201)
         options=self.student.call('GET','/courses/'+self.cid+'/alternatives')[1]
         self.assertIn('sameCourseOthers',options)
         self.assertEqual(self.student.call('DELETE','/waitlist/'+self.cid)[0],204)
@@ -41,7 +41,7 @@ class RolesTest(unittest.TestCase):
         self.assertNotIn(self.cid,[r['id'] for r in schedule['draftCourses']])
         self.assertNotIn(self.cid,[r['courseId'] for r in schedule['waitlists']])
         favorite=next(c for c in self.student.call('GET','/courses?state=favorite')[1]['items'] if c['id']==self.cid)
-        self.assertTrue(favorite['selected'] and favorite['watchSeat'] and not favorite['inPlan'])
+        self.assertTrue(favorite['selected'] and favorite['watchSeat'] and not favorite['inDraft'])
         self.assertEqual(self.teacher.call('PUT','/teacher/courses/'+self.cid+'/teaching-info',
           {'gradingPolicy':'期末报告','textbook':'实验指导书','contactInfo':'实验室'} )[0],200)
         self.assertEqual(self.teacher.call('POST','/teacher/courses/'+self.cid+'/announcements',
@@ -81,7 +81,7 @@ class RolesTest(unittest.TestCase):
     def test_closed_window_allows_drafts(self):
         student=Client();student.login('student07')
         self.assertFalse(student.call('GET','/enrollments')[1]['summary']['selectionOpen'])
-        self.assertEqual(student.call('POST','/favorites',{'courseId':self.cid,'inPlan':True,'watchSeat':True})[0],201)
+        self.assertEqual(student.call('POST','/favorites',{'courseId':self.cid,'inDraft':True,'watchSeat':True})[0],201)
         self.assertIn(self.cid,[c['id'] for c in student.call('GET','/enrollments')[1]['draftCourses']])
         self.assertEqual(student.call('POST','/enrollments',{'courseId':self.cid})[0],409)
         self.assertEqual(student.call('DELETE','/favorites/'+self.cid)[0],204)

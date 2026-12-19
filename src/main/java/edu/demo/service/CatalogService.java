@@ -113,7 +113,7 @@ public final class CatalogService {
                 if ("selected".equals(state) && !already) continue;
                 if ("available".equals(state) && !decision.allowed()) continue;
                 if ("favorite".equals(state) && fav == null) continue;
-                if ("draft".equals(state) && (fav == null || !fav.inPlan())) continue;
+                if ("draft".equals(state) && (fav == null || !fav.inDraft())) continue;
                 if ("plan".equals(scope) && planType.isEmpty()) continue;
                 if ("recommended".equals(scope) && (!recommended.contains(course.courseGroup()) || completed)) continue;
 

@@ -44,7 +44,7 @@ GET 接口也接受 HEAD。浏览器会话使用 `STUDENT_SESSION`，保持登�
 
 - `POST /session` 的 `username` 可以填用户名或学工号。历史账号发生歧义时以原用户名为准。新增和导入时会检查两者是否与其他账户重名。
 - 课程目录与替代班返回 `reasonCode`，分别用 AVAILABLE、WINDOW_CLOSED、ALREADY_COMPLETED、ALREADY_SELECTED、SAME_SUBJECT、TIME_CONFLICT、CREDIT_LIMIT、COURSE_FULL 表示可选、窗口关闭、已修、已选、同课、时间冲突、学分超限、已满。`reason` 仅用于展示。
-- `POST /favorites` 发送 `{"courseId":"C001","inPlan":true}` 即可预选。首次创建收藏返回 201，更新已有收藏返回 200。未传的 `watchSeat` 和 `inPlan` 保持原值。
-- C001 与 C009 属于同一门课程。只提交 C009 预选会收到 409。确认换班后提交 `{"courseId":"C009","inPlan":true,"previousCourseId":"C001"}`。服务端核对原班仍在预选中，换班不影响收藏和提醒。如果另一个窗口已经换班，会返回 409，页面重新查询。
+- `POST /favorites` 发送 `{"courseId":"C001","inDraft":true}` 即可预选。首次创建收藏返回 201，更新已有收藏返回 200。未传的 `watchSeat` 和 `inDraft` 保持原值。
+- C001 与 C009 属于同一门课程。只提交 C009 预选会收到 409。确认换班后提交 `{"courseId":"C009","inDraft":true,"previousCourseId":"C001"}`。服务端核对原班仍在预选中，换班不影响收藏和提醒。如果另一个窗口已经换班，会返回 409，页面重新查询。
 - `GET /enrollments` 返回 `items` 和 `draftCourses`。不同课允许预选时段重叠。正式选课、换课、教务补选和候补递补均检查时间与课程组。正式选中后会同步清理同课的预选和候补。
 - `PUT /enrollments/{id}` 的 `id` 是原选课记录编号。请求带上 `GET /enrollments` 返回的版本标记作为 `If-Match`，正文为新班的 `courseId`。校验失败时保留原班。
