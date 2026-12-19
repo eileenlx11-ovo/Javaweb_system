@@ -5,6 +5,7 @@ import json
 import os
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 
 BASE = os.environ.get('REST_TEST_URL', 'http://localhost:18082/student-registration/api')
@@ -39,6 +40,18 @@ class Client:
     def clear(self):
         _, _, headers = self.call('GET', '/enrollments')
         return self.call('DELETE', '/enrollments', headers={'If-Match':headers['ETag']})
+
+class ApiIndexTest(unittest.TestCase):
+    def test_links_use_application_context(self):
+        root = urllib.parse.urlsplit(BASE).path.rstrip('/')
+        paths = {'portal': '/public/portal', 'health': '/health', 'session': '/session',
+                 'courses': '/courses', 'enrollments': '/enrollments'}
+        for suffix in ('', '/'):
+            with self.subTest(suffix=suffix):
+                status, data, _ = Client().call('GET', suffix)
+                self.assertEqual(status, 200)
+                self.assertEqual(data['links'], {key: root + path for key, path in paths.items()})
+
 
 class RestTest(unittest.TestCase):
     def setUp(self):

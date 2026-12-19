@@ -19,12 +19,13 @@ record SessionController(AuthService authService, CatalogService catalog, Notifi
         res.setIntHeader("X-Password-Min-Length", PasswordUtil.minimumLength());
         switch (match.route()) {
             case ROOT -> {
+                String api = req.getContextPath() + "/api";
                 send(res, 200, Map.of("links", Map.of(
-                        "portal", "/api/public/portal",
-                        "health", "/api/health",
-                        "session", "/api/session",
-                        "courses", "/api/courses",
-                        "enrollments", "/api/enrollments"
+                        "portal", api + "/public/portal",
+                        "health", api + "/health",
+                        "session", api + "/session",
+                        "courses", api + "/courses",
+                        "enrollments", api + "/enrollments"
                 )), head);
             }
             case HEALTH -> {
