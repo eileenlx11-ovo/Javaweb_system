@@ -54,6 +54,13 @@
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[c]));
 
+  function textNode(tag, className, text) {
+    const element = document.createElement(tag);
+    element.className = className;
+    element.textContent = text;
+    return element;
+  }
+
   function toast(msg, type = 'info') {
     const box = $('#toast-container');
     const el = document.createElement('div');
@@ -182,7 +189,8 @@
     const previousBody = $('#modal-body');
     const modalBody = previousBody.cloneNode(false);
     previousBody.replaceWith(modalBody);
-    modalBody.innerHTML = bodyHtml;
+    if (typeof bodyHtml === 'string') modalBody.innerHTML = bodyHtml;
+    else modalBody.replaceChildren(bodyHtml);
     const previousFooter = $('#modal-footer');
     const footer = previousFooter.cloneNode(false);
     previousFooter.replaceWith(footer);
@@ -190,7 +198,7 @@
       footer.innerHTML = footerHtml;
       footer.classList.remove('hidden');
     } else {
-      footer.innerHTML = '';
+      footer.replaceChildren();
       footer.classList.add('hidden');
     }
     $('#modal-box').classList.toggle('wide', wide);
@@ -203,8 +211,8 @@
 
   function closeModal() {
     $('#modal-backdrop').classList.add('hidden');
-    $('#modal-body').innerHTML = '';
-    $('#modal-footer').innerHTML = '';
+    $('#modal-body').replaceChildren();
+    $('#modal-footer').replaceChildren();
     $('#app-view').inert = false;
     $('#drawer-handle').inert = false;
     if (focusBeforeModal?.isConnected) focusBeforeModal.focus({preventScroll:true});
@@ -601,21 +609,32 @@
   function openNotificationsModal() {
     const items = state.notifications.items || [];
     const title = n => n.type==='COURSE_NOTICE' ? n.title.replace(/^课程公告[：:]\s*/,'') : n.title;
-    const html = items.length ? items.map((n) => `
-      <div class="notif-item ${n.isRead ? '' : 'unread'}">
-        <div class="notif-item-head">
-          <div>
-            <span class="tag ${n.type === 'SEAT_OPEN' ? 'tag-accent' : n.type === 'WAITLIST_PROMOTED' ? 'tag-success' : 'tag-primary'}">${esc(NOTIF_TYPE_LABEL[n.type] || '通知')}</span>
-            <strong style="margin-left:6px;">${esc(title(n))}</strong>
-          </div>
-          <span class="muted" style="font-size:12px;">${fmtTime(n.createdAt)}</span>
-        </div>
-        <p class="notif-item-body">${esc(n.content)}</p>
-        ${n.isRead ? '' : `<div style="margin-top:8px;text-align:right;"><button type="button" class="btn btn-xs btn-outline" data-mark-read="${esc(n.id)}">标为已读</button></div>`}
-      </div>
-    `).join('') : '<div class="empty-state">暂无站内消息通知。</div>';
+    const content = document.createDocumentFragment();
+    if (!items.length) content.append(textNode('div', 'empty-state', '暂无站内消息通知。'));
+    for (const n of items) {
+      const item = document.createElement('div');
+      item.className = n.isRead ? 'notif-item' : 'notif-item unread';
+      const head = document.createElement('div');
+      head.className = 'notif-item-head';
+      const label = document.createElement('div');
+      const color = n.type === 'SEAT_OPEN' ? 'accent' : n.type === 'WAITLIST_PROMOTED' ? 'success' : 'primary';
+      label.append(textNode('span', 'tag tag-' + color, NOTIF_TYPE_LABEL[n.type] || '通知'),
+                   textNode('strong', 'notif-title', title(n)));
+      head.append(label, textNode('span', 'muted notif-time', fmtTime(n.createdAt)));
+      item.append(head, textNode('p', 'notif-item-body', n.content));
+      if (!n.isRead) {
+        const actions = document.createElement('div');
+        actions.className = 'notif-actions';
+        const mark = textNode('button', 'btn btn-xs btn-outline', '标为已读');
+        mark.type = 'button';
+        mark.dataset.markRead = n.id;
+        actions.append(mark);
+        item.append(actions);
+      }
+      content.append(item);
+    }
 
-    openModal('消息通知中心', html, {
+    openModal('消息通知中心', content, {
       footerHtml: items.some((n) => !n.isRead)
         ? '<button type="button" class="btn btn-primary btn-sm" id="btn-read-all">全部标为已读</button>'
         : '',
@@ -767,7 +786,7 @@
     const main = $('#main-content');
     if (state.tab !== 'stu-catalog' && state.stuFilter.replacement) state.stuFilter=defaultFilter();
     main.onclick = null;
-    main.innerHTML = '<div class="empty-state">正在加载数据…</div>';
+    main.replaceChildren(textNode('div', 'empty-state', '正在加载数据…'));
     try {
       switch (state.tab) {
         case 'stu-catalog': await loadStudentCatalog(); break;
@@ -787,7 +806,10 @@
     } catch (err) {
       if (err.name === 'AbortError') return;
       if (err.status === 401) { toast('登录状态已失效，请重新登录', 'warning'); showLogin(); return; }
-      main.innerHTML = `<div class="card"><div class="empty-state">${esc(err.message)}</div></div>`;
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.append(textNode('div', 'empty-state', err.message));
+      main.replaceChildren(card);
     }
   }
 
@@ -798,8 +820,8 @@
     const f = state.stuFilter;
     const qs = new URLSearchParams();
     if (f.q) qs.set('q', f.q);
-    // 接口按方案范围或选课状态查询。组合筛选只需在同一次查询返回的班级上检查个人标记。
-    qs.set('state', f.scope !== 'all' ? f.scope : f.state === 'draft' ? 'favorite' : f.state);
+    qs.set('scope', f.scope);
+    qs.set('state', f.state);
     if (f.category) qs.set('category', f.category);
     if (f.replacement) qs.set('replacement', f.replacement);
     if (f.hideCompleted) qs.set('hideCompleted', 'true');
@@ -807,8 +829,6 @@
     const [catalog, enrolls, plan] = await Promise.all([
       api(`/courses?${qs.toString()}`), api('/enrollments'), api('/study-plan')
     ]);
-    const flag = {available:'available',selected:'selected',favorite:'favorited',draft:'inPlan'}[f.state];
-    if (flag && (f.scope!=='all' || f.state==='draft')) catalog.items=catalog.items.filter(item=>item[flag]);
     state.stuCatalog = catalog;
     state.stuEnrollments = enrolls;
     if (plan) state.stuPlan = plan;
@@ -1066,7 +1086,7 @@
         actions.push(button('leave-wait','退出候补'));
       } else if (c.full && c.canWait) {
         actions.push(button('join-wait','加入候补','primary'));
-      } else if (summary.selectionOpen && c.reason && !c.full && !c.completed && !c.reason.includes('上课时间冲突')) {
+      } else if (summary.selectionOpen && c.reason && !c.full && !c.completed && c.reasonCode !== 'TIME_CONFLICT') {
         actions.push(`<span class="tag tag-danger">${esc(c.reason)}</span>`);
       }
       if (c.full && !enrolled) actions.push(button('alternatives','查看替代课','warn-soft'));

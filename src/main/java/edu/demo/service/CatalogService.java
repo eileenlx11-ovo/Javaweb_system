@@ -65,7 +65,7 @@ public final class CatalogService {
         });
     }
 
-    public Catalog catalog(String studentId, String q, String state, String category,
+    public Catalog catalog(String studentId, String q, String scope, String state, String category,
                                        String replacement, boolean hideCompleted) {
         return db.read(() -> {
             long now = System.currentTimeMillis();
@@ -106,20 +106,21 @@ public final class CatalogService {
                 boolean completed = course.courseGroup() != null && !course.courseGroup().isBlank()
                         && completedGroups.contains(course.courseGroup());
                 String planType = planTypeByGroup.getOrDefault(course.courseGroup(), "");
-                String reason = checkSelectable(course, candidateSelected, term, win, completedGroups, enrolled);
-                if (!replacement.isEmpty() && already) reason = "已选此课程";
+                var decision = checkSelectable(course, candidateSelected, term, win, completedGroups, enrolled);
+                if (!replacement.isEmpty() && already) decision = SelectionDecision.SELECTED;
 
                 if (hideCompleted && completed) continue;
                 if ("selected".equals(state) && !already) continue;
-                if ("available".equals(state) && !reason.isEmpty()) continue;
+                if ("available".equals(state) && !decision.allowed()) continue;
                 if ("favorite".equals(state) && fav == null) continue;
-                if ("plan".equals(state) && planType.isEmpty()) continue;
-                if ("recommended".equals(state) && (!recommended.contains(course.courseGroup()) || completed)) continue;
+                if ("draft".equals(state) && (fav == null || !fav.inPlan())) continue;
+                if ("plan".equals(scope) && planType.isEmpty()) continue;
+                if ("recommended".equals(scope) && (!recommended.contains(course.courseGroup()) || completed)) continue;
 
                 boolean parallelQueue = myWaitlists.stream().anyMatch(entry -> course.sameSubject(entry.course()));
                 boolean canWait = !parallelQueue && enrolled >= course.capacity()
-                        && checkSelectable(course,selected,term,win,completedGroups,0).isEmpty();
-                var stateView = new CourseView.StudentState(already, fav, isWait, planType, completed, reason, canWait);
+                        && checkSelectable(course,selected,term,win,completedGroups,0).allowed();
+                var stateView = new CourseView.StudentState(already, fav, isWait, planType, completed, decision, canWait);
                 items.add(CourseView.of(course, enrolled, waitCnt, stateView, null, null));
             }
             // 培养计划推荐（必修 -> 限选 -> 任选）优先排序
@@ -158,9 +159,9 @@ public final class CatalogService {
                 for (Course other : courseDao.findByGroup(target.courseGroup())) {
                     if (other.id().equals(courseId)) continue;
                     int enr = enrolledCounts.getOrDefault(other.id(), 0);
-                    String reason = checkSelectable(other, selected, term, win, completedGroups, enr);
+                    var decision = checkSelectable(other, selected, term, win, completedGroups, enr);
                     sameCourseOthers.add(CourseView.of(other, enr, waitlistCounts.getOrDefault(other.id(), 0),
-                            new CourseView.StudentState(false, favMap.get(other.id()), false, "", false, reason, null), null, null));
+                            new CourseView.StudentState(false, favMap.get(other.id()), false, "", false, decision, null), null, null));
                 }
             }
 
@@ -170,10 +171,10 @@ public final class CatalogService {
                 if (target.courseGroup() != null && !target.courseGroup().isBlank()
                         && target.courseGroup().equals(cand.courseGroup())) continue;
                 int enr = enrolledCounts.getOrDefault(cand.id(), 0);
-                String reason = checkSelectable(cand, selected, term, win, completedGroups, enr);
-                if (reason.isEmpty()) {
+                var decision = checkSelectable(cand, selected, term, win, completedGroups, enr);
+                if (decision.allowed()) {
                     similarAvailable.add(CourseView.of(cand, enr, waitlistCounts.getOrDefault(cand.id(), 0),
-                            new CourseView.StudentState(false, favMap.get(cand.id()), false, "", false, "", null), null, null));
+                            new CourseView.StudentState(false, favMap.get(cand.id()), false, "", false, decision, null), null, null));
                 }
             }
             return Map.of("course", target, "sameCourseOthers", sameCourseOthers, "similarAvailable", similarAvailable);

@@ -59,28 +59,28 @@ public final class SelectionRules {
         return new WindowCheck(false, upcoming.name(), upcoming.startTime(), upcoming.endTime(), reason);
     }
 
-    static String checkSelectable(Course candidate, List<Enrollment> selected, Term term,
+    static SelectionDecision checkSelectable(Course candidate, List<Enrollment> selected, Term term,
                                           WindowCheck win, Set<String> completedGroups,
                                           int enrolledCount) {
-        if (!win.open()) return win.closedReason();
+        if (!win.open()) return new SelectionDecision(SelectionDecision.Code.WINDOW_CLOSED, win.closedReason());
         if (candidate.courseGroup() != null && !candidate.courseGroup().isBlank()
                 && completedGroups.contains(candidate.courseGroup())) {
-            return "该课程已在历史学期修读通过";
+            return new SelectionDecision(SelectionDecision.Code.ALREADY_COMPLETED, "该课程已在历史学期修读通过");
         }
         for (Enrollment enrollment : selected) {
-            if (enrollment.course().id().equals(candidate.id())) return "已选此课程";
+            if (enrollment.course().id().equals(candidate.id())) return SelectionDecision.SELECTED;
             if (candidate.sameSubject(enrollment.course())) {
-                return "已选修同课程（" + enrollment.course().id() + " " + enrollment.course().teacher() + "班）";
+                return new SelectionDecision(SelectionDecision.Code.SAME_SUBJECT, "已选修同课程（" + enrollment.course().id() + " " + enrollment.course().teacher() + "班）");
             }
-            if (candidate.overlaps(enrollment.course())) return "与“" + enrollment.course().name() + "”上课时间冲突";
+            if (candidate.overlaps(enrollment.course())) return new SelectionDecision(SelectionDecision.Code.TIME_CONFLICT, "与“" + enrollment.course().name() + "”上课时间冲突");
         }
         if (totalCredits(selected) + candidate.credits() > term.creditLimit()) {
-            return "超过本学期 " + term.creditLimit() + " 学分上限";
+            return new SelectionDecision(SelectionDecision.Code.CREDIT_LIMIT, "超过本学期 " + term.creditLimit() + " 学分上限");
         }
         if (enrolledCount >= candidate.capacity()) {
-            return "课程名额已满（可查看同课其他教师或加入候补）";
+            return new SelectionDecision(SelectionDecision.Code.COURSE_FULL, "课程名额已满（可查看同课其他教师或加入候补）");
         }
-        return "";
+        return SelectionDecision.AVAILABLE;
     }
     Set<String> passedGroups(String studentId) {
         Set<String> result = new HashSet<>();

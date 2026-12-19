@@ -27,6 +27,39 @@ class PlanningTest(unittest.TestCase):
         result = client.call('GET', '/enrollments')[1]['draftCourses']
         return sorted(c['id'] for c in result)
 
+    def test_scope_and_state_intersect_and_report_reasons(self):
+        client, _ = self.account(2024)
+
+        def courses(query):
+            status, data, _ = client.call('GET', '/courses?' + query)
+            self.assertEqual(status, 200, query)
+            return {row['id']: row for row in data['items']}
+
+        self.assertEqual(self.draft(client, 'C002')[0], 201)
+        self.assertEqual(client.call('POST', '/favorites', {'courseId': 'C003'})[0], 201)
+        self.assertEqual(client.call('POST', '/enrollments', {'courseId': 'C001'})[0], 201)
+        all_items = courses('')
+        self.assertEqual(all_items['C001']['reasonCode'], 'ALREADY_SELECTED')
+        self.assertEqual(all_items['C009']['reasonCode'], 'SAME_SUBJECT')
+        self.assertEqual(all_items['C006']['reasonCode'], 'TIME_CONFLICT')
+        self.assertEqual(courses('state=draft').keys(), {'C002'})
+        self.assertEqual(courses('state=favorite').keys(), {'C002', 'C003'})
+        for scope in ['all', 'plan', 'recommended']:
+            group = courses('scope=' + scope)
+            self.assertTrue(group)
+            if scope != 'all':
+                self.assertLess(len(group), len(all_items))
+                self.assertTrue(all(row['planType'] for row in group.values()))
+            for state, flag in [('available','available'), ('selected','selected'),
+                                ('draft','inPlan'), ('favorite','favorited')]:
+                result = courses('scope=' + scope + '&state=' + state)
+                self.assertEqual(set(result), {k for k, v in group.items() if v[flag]})
+        for q in ['scope=favorite','scope=all&scope=plan','state=plan','state=recommended']:
+            self.assertEqual(client.call('GET','/courses?' + q)[0], 400, q)
+        closed, _ = self.account(2025)
+        rows = closed.call('GET', '/courses')[1]['items']
+        self.assertEqual({row['reasonCode'] for row in rows}, {'WINDOW_CLOSED'})
+
     def test_parallel_draft_confirmed_switch_and_reminder(self):
         client, _ = self.account()
         self.assertEqual(self.draft(client, 'C001', watchSeat=True)[0], 201)

@@ -107,7 +107,7 @@ public enum RouteRegistry {
         Match match = match(path);
         if (match == null) return path;
         String[] keys = switch (match.route()) {
-            case COURSES -> new String[]{"q", "state", "category", "replacement", "hideCompleted"};
+            case COURSES -> new String[]{"q", "scope", "state", "category", "replacement", "hideCompleted"};
             case ADMIN_COURSES -> new String[]{"q"};
             case ADMIN_USERS -> new String[]{"q", "role", "status"};
             case ADMIN_CAPACITY_REQUESTS -> new String[]{"status"};

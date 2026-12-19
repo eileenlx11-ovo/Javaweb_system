@@ -130,10 +130,10 @@ public final class EnrollmentService {
             int enrolledCount = (int) enrollmentDao.countByCourseId(courseId);
             Set<String> completedGroups = rules.passedGroups(studentId);
 
-            String reason = checkSelectable(target, selected, term, win, completedGroups, enrolledCount);
-            if (!reason.isEmpty()) {
-                String code = enrolledCount >= target.capacity() ? "course_full" : "selection_conflict";
-                throw new ApiException(409, code, reason);
+            var decision = checkSelectable(target, selected, term, win, completedGroups, enrolledCount);
+            if (!decision.allowed()) {
+                String code = decision.code() == SelectionDecision.Code.COURSE_FULL ? "course_full" : "selection_conflict";
+                throw new ApiException(409, code, decision.message());
             }
             String id = enrollmentId == null ? UUID.randomUUID().toString() : enrollmentId;
             if (enrollmentId == null) {
@@ -201,7 +201,7 @@ public final class EnrollmentService {
                 }
                 List<Enrollment> studentSelected = enrollmentDao.findByStudentId(entry.studentId());
                 WindowCheck window = rules.resolveWindow(student, term, now);
-                if (!checkSelectable(course, studentSelected,term,window,rules.passedGroups(student.id()),0).isEmpty()) continue;
+                if (!checkSelectable(course, studentSelected,term,window,rules.passedGroups(student.id()),0).allowed()) continue;
                 enrollmentDao.insert(UUID.randomUUID().toString(), entry.studentId(), courseId, now);
                 finishEnrollment(entry.studentId(), course);
                 notificationDao.insert(new Notification(
@@ -292,8 +292,8 @@ public final class EnrollmentService {
             if (!win.open()) throw new ApiException(409, "selection_closed", win.closedReason() + "，无法加入候补。");
             if (course == null) throw new ApiException(404, "course_missing", "课程不存在。");
             List<Enrollment> selected = enrollmentDao.findByStudentId(studentId);
-            String reason = checkSelectable(course, selected, term, win, rules.passedGroups(studentId), 0);
-            if (!reason.isEmpty()) throw new ApiException(409,"selection_conflict",reason);
+            var decision = checkSelectable(course, selected, term, win, rules.passedGroups(studentId), 0);
+            if (!decision.allowed()) throw new ApiException(409,"selection_conflict",decision.message());
             int enrolled = (int) enrollmentDao.countByCourseId(courseId);
             if (enrolled < course.capacity()) {
                 throw new ApiException(409, "seats_available", "该课程仍有剩余名额，请直接选课。");

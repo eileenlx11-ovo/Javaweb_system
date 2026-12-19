@@ -29,7 +29,7 @@ class AcademicPortalTest(unittest.TestCase):
                 catalog = student.call('GET', '/courses')[1]
                 self.assertEqual({c['name']:c['classCount'] for c in catalog['categories']},
                                  dict(Counter(row['category'] for row in catalog['items'])))
-                self.assertGreater(len(student.call('GET','/courses?state=plan')[1]['items']),0)
+                self.assertGreater(len(student.call('GET','/courses?scope=plan')[1]['items']),0)
 
     def test_graduate_has_no_formal_window(self):
         student = Client()

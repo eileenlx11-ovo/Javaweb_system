@@ -10,7 +10,7 @@
 | GET、PATCH | /notifications | 通知列表及未读数、全标已读 |
 | PATCH | /notifications/{id} | 单条标为已读，正文为 `{"isRead":true}`，整批标记使用同一正文 |
 | GET | /study-plan | 本人年级和专业的方案模块、认定学分、修读课程和学期成绩 |
-| GET | /courses | 按 q、category、state、replacement、hideCompleted 查询开课和可选状态。state 可取 all、recommended、plan、available、selected、favorite |
+| GET | /courses | 按 q、category、scope、state、replacement、hideCompleted 查询。scope 取 all、recommended、plan，state 取 all、available、selected、draft、favorite。两者默认 all，组合时取交集 |
 | GET | /courses/{id}、/courses/{id}/alternatives | 课程说明、公告、平行班及同类替代 |
 | GET、POST、DELETE | /enrollments | 我的课表与预选、选课、清空已选 |
 | GET、PUT、DELETE | /enrollments/{id} | 单条选课、换班、退课 |
@@ -43,6 +43,7 @@ GET 接口也接受 HEAD。浏览器会话使用 `STUDENT_SESSION`，保持登�
 ## 同课换班和时间冲突
 
 - `POST /session` 的 `username` 可以填用户名或学工号。历史账号发生歧义时以原用户名为准。新增和导入时会检查两者是否与其他账户重名。
+- 课程目录与替代班返回 `reasonCode`，分别用 AVAILABLE、WINDOW_CLOSED、ALREADY_COMPLETED、ALREADY_SELECTED、SAME_SUBJECT、TIME_CONFLICT、CREDIT_LIMIT、COURSE_FULL 表示可选、窗口关闭、已修、已选、同课、时间冲突、学分超限、已满。`reason` 仅用于展示。
 - `POST /favorites` 发送 `{"courseId":"C001","inPlan":true}` 即可预选。首次创建收藏返回 201，更新已有收藏返回 200。未传的 `watchSeat` 和 `inPlan` 保持原值。
 - C001 与 C009 属于同一门课程。只提交 C009 预选会收到 409。确认换班后提交 `{"courseId":"C009","inPlan":true,"previousCourseId":"C001"}`。服务端核对原班仍在预选中，换班不影响收藏和提醒。如果另一个窗口已经换班，会返回 409，页面重新查询。
 - `GET /enrollments` 返回 `items` 和 `draftCourses`。不同课允许预选时段重叠。正式选课、换课、教务补选和候补递补均检查时间与课程组。正式选中后会同步清理同课的预选和候补。

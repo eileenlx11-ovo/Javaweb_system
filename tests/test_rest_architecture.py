@@ -53,6 +53,13 @@ class ArchitectureTest(unittest.TestCase):
         for path in re.findall(r'(?:href|src)="\./([^"]+)"', (web / 'index.html').read_text(encoding='utf-8')):
             self.assertTrue((web / path).is_file(), path)
 
+    def test_selection_status_does_not_depend_on_translated_text(self):
+        js = '\n'.join(p.read_text(encoding='utf-8') for p in (ROOT / 'src/main/webapp').rglob('*.js')
+                       if 'vendor' not in p.parts)
+        self.assertIn('reasonCode', js)
+        self.assertNotRegex(js, r'\.(reason|message)\.(includes|startsWith|endsWith|match)\(')
+        self.assertNotIn('catalog.items.filter(', js)
+
     def test_powershell_scripts_support_windows_legacy_encoding(self):
         for path in (ROOT / 'scripts').glob('*.ps1'):
             self.assertTrue(path.read_bytes().startswith(b'\xef\xbb\xbf'), str(path) + ' 请保存为 UTF-8 BOM')

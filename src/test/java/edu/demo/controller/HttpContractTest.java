@@ -20,13 +20,14 @@ class HttpContractTest {
                 "available","reason");
         assertEquals(common, json(CourseView.summary(course, 3, 0)).keySet());
         var favorite = new FavoriteRecord("S","C001",true,false,0);
-        var state = new CourseView.StudentState(false, favorite, false, "必修", false, "已满", true);
+        var state = new CourseView.StudentState(false, favorite, false, "必修", false, new SelectionDecision(SelectionDecision.Code.COURSE_FULL, "已满"), true);
         var student = json(CourseView.of(course,10,2,state,null,null));
         assertTrue(student.get("canWait").getAsBoolean());
         assertEquals(0, student.get("remainingSeats").getAsInt());
         assertTrue(student.get("inPlan").getAsBoolean());
         assertFalse(student.get("available").getAsBoolean());
         student.remove("canWait");
+        assertEquals("COURSE_FULL", student.remove("reasonCode").getAsString());
         assertEquals(common, student.keySet());
         var teacher = json(CourseView.of(course,1,0,null,true,null));
         assertTrue(teacher.remove("underMinimum").getAsBoolean());

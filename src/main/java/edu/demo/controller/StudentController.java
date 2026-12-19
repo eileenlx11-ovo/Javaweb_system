@@ -21,13 +21,16 @@ record StudentController(CatalogService catalog, EnrollmentService enrollment) {
             }
             case COURSES -> {
                 String q = parameter(req, "q", 80);
+                String scope = parameter(req, "scope", 20);
                 String state = parameter(req, "state", 20);
                 String category = parameter(req, "category", 40);
                 String replacement = parameter(req, "replacement", 36);
                 boolean hideCompleted = "true".equalsIgnoreCase(parameter(req, "hideCompleted", 10));
+                if (scope.isEmpty()) scope = "all";
                 if (state.isEmpty()) state = "all";
-                if (!Set.of("all", "available", "selected", "favorite", "plan", "recommended").contains(state)) bad("课程筛选条件不正确。");
-                send(res, 200, catalog.catalog(user.id(), q, state, category, replacement, hideCompleted), head);
+                if (!Set.of("all", "plan", "recommended").contains(scope)) bad("课程范围不正确。");
+                if (!Set.of("all", "available", "selected", "favorite", "draft").contains(state)) bad("课程筛选条件不正确。");
+                send(res, 200, catalog.catalog(user.id(), q, scope, state, category, replacement, hideCompleted), head);
             }
             case COURSES_ITEM_ALTERNATIVES -> {
                 String cid = match.id();

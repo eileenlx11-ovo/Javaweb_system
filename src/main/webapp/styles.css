@@ -893,6 +893,9 @@ tr:last-child td { border-bottom: none; }
 
 .notif-item { padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 10px; background: var(--surface-soft); }
 .notif-item.unread { background: var(--primary-soft); border-color: rgba(34, 56, 84, 0.22); }
+.notif-title { margin-left: 6px; }
+.notif-time { font-size: 12px; }
+.notif-actions { margin-top: 8px; text-align: right; }
 .notif-item-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
 .notif-item-body { font-size: 13px; color: var(--text-secondary); margin: 0; }
 

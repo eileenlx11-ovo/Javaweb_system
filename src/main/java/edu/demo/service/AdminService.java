@@ -402,8 +402,8 @@ public final class AdminService {
             if (course == null) throw new ApiException(404, "course_missing", "课程不存在。");
             List<Enrollment> selected = enrollmentDao.findByStudentId(studentId);
             if (!student.isActive()) throw new ApiException(409,"student_disabled","该学生账号已停用。");
-            String reason = checkSelectable(course,selected,termDao.getCurrentTerm(),new WindowCheck(true,"",0,0,""),rules.passedGroups(studentId),0);
-            if (!reason.isEmpty()) throw new ApiException(409,"selection_conflict",reason);
+            var decision = checkSelectable(course,selected,termDao.getCurrentTerm(),new WindowCheck(true,"",0,0,""),rules.passedGroups(studentId),0);
+            if (!decision.allowed()) throw new ApiException(409,"selection_conflict",decision.message());
             if (enrollmentDao.countByCourseId(courseId) >= course.capacity()) {
                 throw new ApiException(409, "course_full", "课程容量已满，请先调整容量后再手工补选。");
             }
